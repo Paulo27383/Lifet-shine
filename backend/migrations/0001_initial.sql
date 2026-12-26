@@ -60,9 +60,9 @@ CREATE TABLE IF NOT EXISTS friend_requests (
   receiver_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined','cancelled')),
   created_at TEXT NOT NULL,
-  responded_at TEXT,
-  UNIQUE(sender_id,receiver_id)
+  responded_at TEXT
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_friend_request_pending ON friend_requests(sender_id,receiver_id) WHERE status='pending';
 CREATE TABLE IF NOT EXISTS friendships (
   user_low_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   user_high_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
