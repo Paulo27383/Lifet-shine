@@ -6,10 +6,9 @@ import org.junit.Test
 
 class NavigationDestinationsTest {
     @Test
-    fun navigationHasFivePortugueseAreas() {
-        assertEquals(5, NavigationDestinations.all.size)
+    fun navigationHasFacebookStyleVerticalSectionsInPortuguese() {
         assertEquals(
-            listOf("Início", "Descobrir", "Criar", "Alertas", "Perfil"),
+            listOf("Início", "Amigos", "Vídeos", "Marketplace", "Grupos", "Memórias", "Eventos", "Páginas", "Feeds", "Menu"),
             NavigationDestinations.all.map { it.label }
         )
     }
