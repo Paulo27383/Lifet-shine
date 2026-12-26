@@ -179,6 +179,10 @@ async function route(req:Request,env:Env):Promise<Response>{
    env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,target_id,created_at) VALUES(?,?,?,'friend_accepted',?,?)").bind(id(),reqRow.sender_id,auth.user.id,accept[1],now())
   ]);return json({ok:true,status:"accepted"});
  }
+ if(path==="/v1/conversations"&&method==="GET"){
+  const rows=await env.DB.prepare("SELECT c.id,c.created_at,(SELECT body FROM messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message,(SELECT u.display_name FROM conversation_members cm JOIN users u ON u.id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS peer_name,(SELECT u.id FROM conversation_members cm JOIN users u ON u.id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS peer_id FROM conversations c JOIN conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=? ORDER BY COALESCE((SELECT MAX(m.created_at) FROM messages m WHERE m.conversation_id=c.id),c.created_at) DESC LIMIT 50").bind(auth.user.id,auth.user.id,auth.user.id).all<any>();
+  return json({items:rows.results||[]});
+ }
  if(path==="/v1/conversations"&&method==="POST"){
   const b=await bodyOf(req),target=String(b?.user_id||"");
   if(!target||target===auth.user.id)return error("VALIDATION_ERROR","Destinatário inválido.");
@@ -254,6 +258,12 @@ async function route(req:Request,env:Env):Promise<Response>{
   const recipients=await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>?").bind(messages[1],auth.user.id).all<any>();
   for(const rec of recipients.results||[])await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,target_id,created_at) VALUES(?,?,?,'new_message',?,?)").bind(id(),rec.user_id,auth.user.id,mid,stamp).run();
   return json({message:{id:mid,body,created_at:stamp,sender_id:auth.user.id}},201);
+ }
+ const readNotification=path.match(/^\/v1\/notifications\/([^/]+)\/read$/);
+ if(readNotification&&method==="PATCH"){
+  const result=await env.DB.prepare("UPDATE notifications SET read_at=? WHERE id=? AND recipient_id=?").bind(now(),readNotification[1],auth.user.id).run();
+  if(!result.meta.changes)return error("NOT_FOUND","Notificação não encontrada.",404);
+  return json({ok:true});
  }
  if(path==="/v1/notifications"&&method==="GET"){
   const rows=await env.DB.prepare("SELECT id,type,target_id,created_at,read_at FROM notifications WHERE recipient_id=? ORDER BY created_at DESC LIMIT 50").bind(auth.user.id).all<any>();
