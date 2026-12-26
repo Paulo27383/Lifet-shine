@@ -1,55 +1,61 @@
 # LifeT Shine — Roadmap
 
-This roadmap tracks planned work. A milestone is complete only when its implementation has been tested.
+Este roteiro distingue interface preparada de funcionalidades realmente operacionais. Uma etapa só é concluída depois de implementação, testes e verificação de segurança.
 
-## Milestone 0 — Repository foundation
-- [x] Create root repository documentation.
-- [x] Define monorepo layout and security baseline.
-- [ ] Select application stack and hosting approach.
-- [ ] Add formatting, linting, and test automation.
+## Etapa 0 — Base do repositório
+- [x] Documentação inicial e estrutura Android.
+- [x] Definir baseline de segurança.
+- [ ] Escolher e registar stack de backend, base de dados e alojamento.
+- [x] Manter workflow de testes Android apenas por execução manual.
 
-## Milestone 1 — Application shell
-- [ ] Build responsive, mobile-first application shell.
-- [ ] Add navigation and accessible loading, empty, and error states.
-- [ ] Establish design tokens and reusable UI components.
+## Etapa 1 — Aplicação Android
+- [x] Estrutura visual mobile-first em Kotlin e Jetpack Compose.
+- [x] Navegação vertical, cabeçalho e feed vertical.
+- [x] Paleta preto, branco e laranja.
+- [ ] Acessibilidade, estados de erro e componentes reutilizáveis completos.
+- [ ] Verificação funcional num dispositivo Android.
 
-## Milestone 2 — Identity and profiles
-- [ ] Registration and login.
-- [ ] Secure sessions and account recovery.
-- [ ] Profile editing and privacy settings.
-- [ ] Account deletion workflow.
+## Etapa 2 — Identidade e perfis
+- [x] Interface inicial de conta e perfil.
+- [x] Contrato de API para registo, login, sessões e privacidade.
+- [ ] Backend de autenticação e sessões seguras.
+- [ ] Persistência de perfis e definições de privacidade.
+- [ ] Recuperação e eliminação de conta.
 
-## Milestone 3 — Social publishing
-- [x] Define initial API contract, data entities, and authorization rules (`docs/SOCIAL_API_CONTRACT.md`).
-- [ ] Connect composer to authenticated API and persistent storage.
-- [ ] Create, edit, and delete posts.
-- [ ] Upload and validate image attachments.
-- [ ] Feed with visibility enforcement.
-- [ ] Likes and comments.
+## Etapa 3 — Publicações
+- [x] Compositor local e inserção temporária no feed durante a sessão.
+- [x] Contrato de API para publicações, feed, media, reações e comentários.
+- [ ] Persistência no servidor e feed paginado.
+- [ ] Upload seguro de imagens.
+- [ ] Reações e comentários reais.
 
-## Milestone 4 — Social graph and discovery
-- [x] Define initial API contract for search, friend requests, blocks, reports, and notifications (`docs/SOCIAL_API_CONTRACT.md`).
-- [ ] Connect discovery and relationship screens to server-backed data.
-- [ ] Follow and unfollow.
-- [ ] Block and report users.
-- [ ] Search people and public posts.
-- [ ] Notifications and preferences.
+## Etapa 4 — Amigos e descoberta
+- [x] Interfaces iniciais de Amigos e Pesquisa.
+- [x] Contrato de API para pesquisa, pedidos, bloqueios, denúncias e notificações.
+- [ ] Pesquisa ligada a perfis reais e regras de privacidade.
+- [ ] Pedidos de amizade persistentes.
+- [ ] Bloqueios, denúncias e notificações funcionais.
 
-## Milestone 5 — Communication and moderation
-- [ ] Private conversations and messages.
-- [ ] Abuse prevention and rate limits.
-- [ ] Moderation queue and audit trail.
+## Etapa 5 — Mensagens e segurança
+- [x] Contrato de API para conversas, mensagens, anexos e notificações.
+- [x] Regras planeadas de autorização, idempotência, rate limits e auditoria.
+- [ ] Conversas e mensagens persistentes.
+- [ ] Sincronização e notificações push.
+- [ ] Moderação operacional e prevenção de abuso.
 
-## Milestone 6 — Release readiness
-- [ ] Automated tests and security review.
-- [ ] Backups, monitoring, and recovery procedures.
-- [ ] Privacy policy and terms of service.
-- [ ] Production deployment and smoke tests.
+## Etapa 6 — Preparação para lançamento
+- [ ] Testes unitários, integração e segurança no checkpoint acordado.
+- [ ] Backups, monitorização e recuperação.
+- [ ] Política de privacidade e termos de utilização.
+- [ ] Deploy de produção e testes de aceitação.
+- [ ] Gerar APK de lançamento apenas mediante pedido explícito.
 
-## Current implementation note
+## Estado real
 
-The Android client has an in-session post composer and prepared Friends/Search screens. These are client-side prototypes only; they do not create server-visible accounts, posts, relationships, or notifications. Do not mark milestones complete until backend persistence and authorization are implemented and verified.
+O cliente Android tem uma estrutura visual, compositor de publicações apenas local ecrã/sessão, e ecrãs preparados para Amigos, Pesquisa, Perfil e Conta. Estes ecrãs não comunicam com um backend. Ainda não existem contas reais, sincronização entre dispositivos, publicações públicas, amizades, mensagens ou notificações reais.
 
-## Release rule
+O ficheiro `docs/SOCIAL_API_CONTRACT.md` especifica contratos planeados; não significa que as rotas estejam implementadas.
 
-Do not describe planned, mocked, or partially implemented capabilities as live features.
+## Regra de trabalho
+
+Agrupar funcionalidades por etapas. Não executar compilações ou testes a cada alteração: fazer verificação nos checkpoints combinados e antes de uma versão de lançamento. Não gerar APK sem pedido explícito.
