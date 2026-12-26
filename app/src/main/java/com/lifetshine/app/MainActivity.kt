@@ -21,6 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -47,6 +50,8 @@ class MainActivity:ComponentActivity(){
 
 @Composable private fun LifeTShineApp(){
  var selected by remember { mutableIntStateOf(0) }
+ val context = LocalContext.current
+ val api = remember { LifetApi(context.applicationContext) }
  Surface(Modifier.fillMaxSize(),color=Ink){
   BoxWithConstraints(Modifier.fillMaxSize()){
   val railWidth = if (maxWidth < 400.dp) 64.dp else 88.dp
@@ -54,7 +59,7 @@ class MainActivity:ComponentActivity(){
    NavigationRail(selected,railWidth){selected=it}
    Column(Modifier.weight(1f).fillMaxHeight()){
     TopHeader()
-    when (navItems[selected].label) { "Início" -> HomeFeed(); "Amigos" -> FriendsScreen(); "Pesquisar" -> SearchScreen(); "Perfil" -> ProfileScreen(); "Conta" -> AccountScreen(); else -> SectionScreen(navItems[selected]) }
+    when (navItems[selected].label) { "Início" -> HomeFeed(); "Amigos" -> FriendsScreen(); "Pesquisar" -> SearchScreen(); "Perfil" -> ProfileScreen(); "Conta" -> AccountScreen(api); else -> SectionScreen(navItems[selected]) }
    }
   }
  }
@@ -239,34 +244,60 @@ class MainActivity:ComponentActivity(){
  }
 }
 
-@Composable private fun AccountScreen(){
+@Composable private fun AccountScreen(api:LifetApi){
  var createMode by remember { mutableStateOf(false) }
  var email by remember { mutableStateOf("") }
+ var username by remember { mutableStateOf("") }
  var password by remember { mutableStateOf("") }
  var name by remember { mutableStateOf("") }
+ var loggedIn by remember { mutableStateOf(api.isLoggedIn) }
+ var busy by remember { mutableStateOf(false) }
+ var notice by remember { mutableStateOf("") }
+ val scope= rememberCoroutineScope()
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
   Text("A tua conta",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
-  Text("Acede à tua conta ou prepara o teu registo.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=6.dp,bottom=16.dp))
-  Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).padding(4.dp)){
-   listOf(false,true).forEach { mode ->
-    Box(Modifier.weight(1f).background(if(createMode==mode)Accent else Color.Transparent,RoundedCornerShape(9.dp)).clickable{createMode=mode}.padding(vertical=11.dp),contentAlignment=Alignment.Center){
-     Text(if(mode)"Criar conta" else "Entrar",color=if(createMode==mode)Color.Black else Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+  Text("Cria uma conta ou entra para usar a comunidade.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=6.dp,bottom=16.dp))
+  if(loggedIn){
+   Surface(color=Panel,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
+    Column(Modifier.padding(16.dp)){
+     Text("Sessão iniciada",color=Accent,fontWeight=FontWeight.Bold,fontSize=16.sp)
+     Text(api.savedUserName,color=Color.White,fontSize=13.sp,modifier=Modifier.padding(top=6.dp))
+     Button(onClick={scope.launch { try{api.logout();loggedIn=false;notice="Sessão terminada."}catch(e:Exception){notice=e.message ?: "Erro ao sair"} }},modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("Terminar sessão",color=Color.Black)}
+    }
+   }
+  }else{
+   Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).padding(4.dp)){
+    listOf(false,true).forEach { mode ->
+     Box(Modifier.weight(1f).background(if(createMode==mode)Accent else Color.Transparent,RoundedCornerShape(9.dp)).clickable{createMode=mode}.padding(vertical=11.dp),contentAlignment=Alignment.Center){
+      Text(if(mode)"Criar conta" else "Entrar",color=if(createMode==mode)Color.Black else Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+     }
+    }
+   }
+   Spacer(Modifier.height(14.dp))
+   Surface(color=Panel,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
+    Column(Modifier.padding(16.dp)){
+     if(createMode){
+      OutlinedTextField(value=name,onValueChange={name=it},label={Text("Nome completo")},singleLine=true,modifier=Modifier.fillMaxWidth())
+      Spacer(Modifier.height(9.dp))
+      OutlinedTextField(value=username,onValueChange={username=it.lowercase().filter{c->c.isLetterOrDigit()||c=='_'||c=='.'}},label={Text("Nome de utilizador")},singleLine=true,modifier=Modifier.fillMaxWidth())
+      Spacer(Modifier.height(9.dp))
+     }
+     OutlinedTextField(value=email,onValueChange={email=it},label={Text(if(createMode)"Email" else "Email ou utilizador")},singleLine=true,modifier=Modifier.fillMaxWidth())
+     Spacer(Modifier.height(9.dp))
+     OutlinedTextField(value=password,onValueChange={password=it},label={Text("Palavra-passe")},singleLine=true,modifier=Modifier.fillMaxWidth())
+     Spacer(Modifier.height(14.dp))
+     Button(onClick={scope.launch {
+      busy=true;notice=""
+      try{if(createMode)api.register(name,username,email,password) else api.login(email,password);loggedIn=true;notice="Conta ligada com sucesso."}
+      catch(e:Exception){notice=e.message ?: "Não foi possível concluir a operação."}
+      finally{busy=false}
+     }},enabled=!busy&&api.isConfigured&&email.isNotBlank()&&password.length>=10&&(!createMode||(name.length>=2&&username.length>=3)),modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text(if(busy)"A processar..." else if(createMode)"Criar conta" else "Entrar",color=Color.Black)}
+     if(!api.isConfigured)Text("O servidor ainda não foi configurado. Define LIFET_API_BASE_URL antes de compilar.",color=Accent,fontSize=10.sp,lineHeight=15.sp,modifier=Modifier.padding(top=10.dp))
     }
    }
   }
-  Spacer(Modifier.height(14.dp))
-  Surface(color=Panel,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
-   Column(Modifier.padding(16.dp)){
-    if(createMode) OutlinedTextField(value=name,onValueChange={name=it},label={Text("Nome completo")},singleLine=true,modifier=Modifier.fillMaxWidth())
-    if(createMode) Spacer(Modifier.height(9.dp))
-    OutlinedTextField(value=email,onValueChange={email=it},label={Text("Email")},singleLine=true,modifier=Modifier.fillMaxWidth())
-    Spacer(Modifier.height(9.dp))
-    OutlinedTextField(value=password,onValueChange={password=it},label={Text("Palavra-passe")},singleLine=true,modifier=Modifier.fillMaxWidth())
-    Spacer(Modifier.height(14.dp))
-    Button(onClick={},enabled=false,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(disabledContainerColor=Accent.copy(alpha=.35f))){Text(if(createMode)"Registo ainda não ligado" else "Início de sessão ainda não ligado",color=Color.White)}
-    Text("Este formulário é apenas a interface. Nenhuma conta ou palavra-passe é enviada ou guardada. A autenticação será ativada após integrar um backend seguro.",color=Muted,fontSize=11.sp,lineHeight=16.sp,modifier=Modifier.padding(top=12.dp))
-   }
-  }
+  if(notice.isNotBlank())Text(notice,color=Accent,fontSize=11.sp,modifier=Modifier.padding(top=12.dp))
+  Text("A palavra-passe é enviada apenas por HTTPS para o servidor configurado. Não partilhes os teus dados de acesso.",color=Muted,fontSize=10.sp,lineHeight=15.sp,modifier=Modifier.padding(top=14.dp))
  }
 }
 
