@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import androidx.compose.ui.unit.dp
@@ -160,7 +161,7 @@ class MainActivity:ComponentActivity(){
     Text("Até 2.000 caracteres",color=Muted,fontSize=9.sp)
     Button(onClick={onPublish(content.trim());content=""},enabled=content.isNotBlank(),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("Publicar",color=Color.Black)}
    }
-   Text("A publicação fica apenas nesta sessão do dispositivo; ainda não é enviada para outros utilizadores.",color=Muted,fontSize=9.sp,lineHeight=13.sp)
+   Text("A publicação será enviada ao servidor e ficará visível conforme as regras da comunidade. Inicia sessão para publicar.",color=Muted,fontSize=9.sp,lineHeight=13.sp)
   }
  }
 }
@@ -310,12 +311,12 @@ class MainActivity:ComponentActivity(){
      if(createMode){
       OutlinedTextField(value=name,onValueChange={name=it},label={Text("Nome completo")},singleLine=true,modifier=Modifier.fillMaxWidth())
       Spacer(Modifier.height(9.dp))
-      OutlinedTextField(value=username,onValueChange={username=it.lowercase().filter{c->c.isLetterOrDigit()||c=='_'||c=='.'}},label={Text("Nome de utilizador")},singleLine=true,modifier=Modifier.fillMaxWidth())
+      OutlinedTextField(value=username,onValueChange={username=it.lowercase().filter{c->c in 'a'..'z'||c in '0'..'9'||c=='_'||c=='.'}},label={Text("Nome de utilizador")},singleLine=true,modifier=Modifier.fillMaxWidth())
       Spacer(Modifier.height(9.dp))
      }
      OutlinedTextField(value=email,onValueChange={email=it},label={Text(if(createMode)"Email" else "Email ou utilizador")},singleLine=true,modifier=Modifier.fillMaxWidth())
      Spacer(Modifier.height(9.dp))
-     OutlinedTextField(value=password,onValueChange={password=it},label={Text("Palavra-passe")},singleLine=true,modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(value=password,onValueChange={password=it},label={Text("Palavra-passe")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
      Spacer(Modifier.height(14.dp))
      Button(onClick={scope.launch {
       busy=true;notice=""
