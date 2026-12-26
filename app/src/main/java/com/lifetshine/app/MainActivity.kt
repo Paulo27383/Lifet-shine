@@ -60,6 +60,7 @@ class MainActivity:ComponentActivity(){
  }
 }
 
+}
 @Composable private fun NavigationRail(selected:Int,railWidth: androidx.compose.ui.unit.Dp,onSelect:(Int)->Unit){
  Column(Modifier.width(railWidth).fillMaxHeight().background(Panel).verticalScroll(rememberScrollState()).padding(vertical=10.dp,horizontal=5.dp),horizontalAlignment=Alignment.CenterHorizontally){
   Box(Modifier.size(42.dp).background(Accent,RoundedCornerShape(13.dp)),contentAlignment=Alignment.Center){Text("L",fontSize=25.sp,fontWeight=FontWeight.Black,color=Color.White)}
