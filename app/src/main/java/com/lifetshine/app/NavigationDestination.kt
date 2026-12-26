@@ -8,10 +8,15 @@ data class NavigationDestination(
 
 object NavigationDestinations {
     val all = listOf(
-        NavigationDestination("Início", "O teu espaço começa aqui.", "Vê publicações de pessoas e páginas que segues."),
-        NavigationDestination("Descobrir", "Encontra pessoas e ideias.", "Explora conteúdos e encontra novas comunidades."),
-        NavigationDestination("Criar", "Partilha algo com a comunidade.", "Prepara uma publicação para partilhares."),
-        NavigationDestination("Alertas", "As tuas notificações aparecerão aqui.", "Acompanha novidades e interações."),
-        NavigationDestination("Perfil", "O teu perfil pessoal.", "Apresenta-te e gere as tuas publicações.")
+        NavigationDestination("Início", "O teu feed", "Publicações recentes da comunidade."),
+        NavigationDestination("Amigos", "Os teus amigos", "Encontra e acompanha pessoas."),
+        NavigationDestination("Vídeos", "Vídeos", "Descobre vídeos partilhados na comunidade."),
+        NavigationDestination("Marketplace", "Marketplace", "Compra e vende dentro da comunidade."),
+        NavigationDestination("Grupos", "Grupos", "Participa em comunidades por interesses."),
+        NavigationDestination("Memórias", "Memórias", "Revê momentos que guardaste."),
+        NavigationDestination("Eventos", "Eventos", "Descobre encontros e atividades."),
+        NavigationDestination("Páginas", "Páginas", "Acompanha páginas de interesse."),
+        NavigationDestination("Feeds", "Os teus feeds", "Organiza o conteúdo que acompanhas."),
+        NavigationDestination("Menu", "Mais opções", "Acede às restantes áreas da LIFET SHINE.")
     )
 }
