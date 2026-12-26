@@ -112,7 +112,7 @@ class LifetApi(context: Context) {
         request("POST", "/conversations/" + conversationId + "/messages", JSONObject().put("body", body))
     suspend fun notifications(): JSONArray = request("GET", "/notifications").optJSONArray("items") ?: JSONArray()
     suspend fun markNotificationRead(id: String) {
-        request("PATCH", "/notifications/" + id + "/read", JSONObject())
+        request("POST", "/notifications/" + id + "/read", JSONObject())
     }
 
     suspend fun logout() {
