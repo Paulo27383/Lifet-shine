@@ -1,6 +1,8 @@
 package com.lifetshine.app
 
 import android.content.Context
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -9,13 +11,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class LifetApi(context: Context) {
-    private val prefs = context.getSharedPreferences("lifet_api_session", Context.MODE_PRIVATE)
+    private val masterKey = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
+    private val prefs = EncryptedSharedPreferences.create(
+        context, "lifet_api_session", masterKey,
+        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+    )
     private val baseUrl = BuildConfig.API_BASE_URL.trim().trimEnd('/')
     val isConfigured: Boolean get() = baseUrl.startsWith("https://")
     val isLoggedIn: Boolean get() = !prefs.getString("access_token", null).isNullOrBlank()
     val savedUserName: String get() = prefs.getString("display_name", "") ?: ""
 
-    private suspend fun request(method: String, path: String, payload: JSONObject? = null, authenticated: Boolean = true): JSONObject =
+    private suspend fun request(method: String, path: String, payload: JSONObject? = null, authenticated: Boolean = true, allowRefresh: Boolean = true): JSONObject =
         withContext(Dispatchers.IO) {
             if (!isConfigured) throw ApiException("O servidor ainda não está configurado nesta versão.")
             val connection = (URL(baseUrl + "/v1" + path).openConnection() as HttpURLConnection).apply {
@@ -39,8 +46,17 @@ class LifetApi(context: Context) {
                 val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
                 val result = if (raw.isBlank()) JSONObject() else JSONObject(raw)
                 if (code !in 200..299) {
+                    if (code == 401 && authenticated && allowRefresh) {
+                        val refresh = prefs.getString("refresh_token", null)
+                        if (!refresh.isNullOrBlank()) {
+                            try {
+                                val renewed = request("POST", "/auth/refresh", JSONObject().put("refresh_token", refresh), authenticated = false, allowRefresh = false)
+                                saveSession(renewed)
+                                return@withContext request(method, path, payload, authenticated = true, allowRefresh = false)
+                            } catch (_: Exception) { clearSession() }
+                        } else clearSession()
+                    }
                     val detail = result.optJSONObject("error")?.optString("message").orEmpty()
-                    if (code == 401) clearSession()
                     throw ApiException(if (detail.isBlank()) "Falha de comunicação ($code)." else detail)
                 }
                 result
@@ -77,7 +93,7 @@ class LifetApi(context: Context) {
 
     suspend fun me(): JSONObject = request("GET", "/me")
     suspend fun updateProfile(name: String, bio: String): JSONObject =
-        request("PATCH", "/me/profile", JSONObject().put("display_name", name).put("bio", bio))
+        request("POST", "/me/profile", JSONObject().put("display_name", name).put("bio", bio))
     suspend fun createPost(body: String): JSONObject =
         request("POST", "/posts", JSONObject().put("body", body).put("visibility", "public"))
     suspend fun feed(): JSONArray = request("GET", "/feed").optJSONArray("items") ?: JSONArray()
