@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,9 +54,7 @@ class MainActivity : ComponentActivity() {
                 surface = Panel,
                 onBackground = Color.White,
                 onSurface = Color.White
-            )) {
-                LifeTShineApp()
-            }
+            )) { LifeTShineApp() }
         }
     }
 }
@@ -65,13 +62,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LifeTShineApp() {
     var selected by remember { mutableIntStateOf(0) }
-    val items = listOf(
-        Triple("Início", Icons.Default.Home, "O teu espaço começa aqui."),
-        Triple("Descobrir", Icons.Default.Search, "Encontra pessoas e ideias."),
-        Triple("Criar", Icons.Default.Add, "Partilha algo com a comunidade."),
-        Triple("Alertas", Icons.Default.NotificationsNone, "As tuas notificações aparecerão aqui."),
-        Triple("Perfil", Icons.Default.PersonOutline, "O teu perfil pessoal.")
+    val icons = listOf(
+        Icons.Default.Home,
+        Icons.Default.Search,
+        Icons.Default.Add,
+        Icons.Default.NotificationsNone,
+        Icons.Default.PersonOutline
     )
+    val destination = NavigationDestinations.all[selected]
 
     Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -87,7 +85,7 @@ private fun LifeTShineApp() {
                         Text("L", color = Color.White, fontWeight = FontWeight.Black, fontSize = 24.sp)
                     }
                     Column(modifier = Modifier.padding(start = 12.dp)) {
-                        Text("LifeT Shine", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text("LIFET SHINE", fontSize = 21.sp, fontWeight = FontWeight.Bold)
                         Text("CONECTA-TE AO QUE IMPORTA", fontSize = 9.sp, color = Muted, letterSpacing = 1.4.sp)
                     }
                     Spacer(modifier = Modifier.weight(1f))
@@ -95,24 +93,21 @@ private fun LifeTShineApp() {
                 }
 
                 Text("Olá, bem-vindo.", fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                Text("Um novo espaço para partilhar a tua vida.", color = Muted, fontSize = 14.sp,
-                    modifier = Modifier.padding(top = 7.dp, bottom = 24.dp))
+                Text(
+                    "Um novo espaço para partilhar a tua vida.",
+                    color = Muted,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 7.dp, bottom = 24.dp)
+                )
 
-                Surface(
-                    color = Panel,
-                    shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(20.dp)) {
-                        Text(items[selected].first.uppercase(), color = Accent, fontSize = 11.sp,
+                        Text(destination.label.uppercase(), color = Accent, fontSize = 11.sp,
                             fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        Text(items[selected].third, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
+                        Text(destination.headline, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(top = 12.dp))
-                        Text(
-                            "Estamos a preparar esta área. As funcionalidades serão ligadas a serviços reais nas próximas etapas.",
-                            color = Muted, fontSize = 13.sp, lineHeight = 19.sp,
-                            modifier = Modifier.padding(top = 10.dp)
-                        )
+                        Text(destination.description, color = Muted, fontSize = 13.sp, lineHeight = 19.sp,
+                            modifier = Modifier.padding(top = 10.dp))
                     }
                 }
 
@@ -121,12 +116,12 @@ private fun LifeTShineApp() {
             }
 
             NavigationBar(containerColor = Panel) {
-                items.forEachIndexed { index, item ->
+                NavigationDestinations.all.forEachIndexed { index, item ->
                     NavigationBarItem(
                         selected = selected == index,
                         onClick = { selected = index },
-                        icon = { Icon(item.second, contentDescription = item.first) },
-                        label = { Text(item.first, fontSize = 10.sp) }
+                        icon = { Icon(icons[index], contentDescription = item.label) },
+                        label = { Text(item.label, fontSize = 10.sp) }
                     )
                 }
             }
