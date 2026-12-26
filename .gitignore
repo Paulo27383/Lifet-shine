@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.yarn/
+
+# Build output
+dist/
+build/
+.next/
+out/
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local tooling
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+.cache/
+.tmp/
+
+# Test artifacts
+playwright-report/
+test-results/
