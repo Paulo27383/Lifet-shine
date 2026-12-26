@@ -268,7 +268,7 @@ async function route(req:Request,env:Env):Promise<Response>{
   return json({message:{id:mid,body,created_at:stamp,sender_id:auth.user.id}},201);
  }
  const readNotification=path.match(/^\/v1\/notifications\/([^/]+)\/read$/);
- if(readNotification&&method==="PATCH"){
+ if(readNotification&&(method==="PATCH"||method==="POST")){
   const result=await env.DB.prepare("UPDATE notifications SET read_at=? WHERE id=? AND recipient_id=?").bind(now(),readNotification[1],auth.user.id).run();
   if(!result.meta.changes)return error("NOT_FOUND","Notificação não encontrada.",404);
   return json({ok:true});
