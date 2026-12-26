@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import org.json.JSONArray
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -40,7 +41,7 @@ private val navItems=listOf(
  NavItem("Vídeos",Icons.Default.OndemandVideo), NavItem("Marketplace",Icons.Default.Storefront),
  NavItem("Grupos",Icons.Default.Groups), NavItem("Memórias",Icons.Default.History),
  NavItem("Eventos",Icons.Default.Event), NavItem("Páginas",Icons.Default.Flag),
- NavItem("Feeds",Icons.Default.DynamicFeed), NavItem("Pesquisar",Icons.Default.Search), NavItem("Perfil",Icons.Default.AccountCircle), NavItem("Conta",Icons.Default.Lock), NavItem("Menu",Icons.Default.Menu)
+ NavItem("Feeds",Icons.Default.DynamicFeed), NavItem("Pesquisar",Icons.Default.Search), NavItem("Mensagens",Icons.Default.ChatBubbleOutline), NavItem("Notificações",Icons.Default.NotificationsNone), NavItem("Perfil",Icons.Default.AccountCircle), NavItem("Conta",Icons.Default.Lock), NavItem("Menu",Icons.Default.Menu)
 )
 
 class MainActivity:ComponentActivity(){
@@ -59,8 +60,21 @@ class MainActivity:ComponentActivity(){
   Row(Modifier.fillMaxSize()){
    NavigationRail(selected,railWidth){selected=it}
    Column(Modifier.weight(1f).fillMaxHeight()){
-    TopHeader()
-    when (navItems[selected].label) { "Início" -> HomeFeed(api); "Amigos" -> FriendsScreen(api); "Pesquisar" -> SearchScreen(); "Perfil" -> ProfileScreen(api); "Conta" -> AccountScreen(api); else -> SectionScreen(navItems[selected]) }
+    TopHeader(
+     onSearch={selected=navItems.indexOfFirst{it.label=="Pesquisar"}},
+     onMessages={selected=navItems.indexOfFirst{it.label=="Mensagens"}},
+     onNotifications={selected=navItems.indexOfFirst{it.label=="Notificações"}}
+    )
+    when (navItems[selected].label) {
+     "Início" -> HomeFeed(api)
+     "Amigos" -> FriendsScreen(api){selected=navItems.indexOfFirst{it.label=="Mensagens"}}
+     "Pesquisar" -> SearchScreen()
+     "Mensagens" -> MessagesScreen(api)
+     "Notificações" -> NotificationsScreen(api)
+     "Perfil" -> ProfileScreen(api)
+     "Conta" -> AccountScreen(api)
+     else -> SectionScreen(navItems[selected])
+    }
    }
   }
  }
@@ -81,18 +95,18 @@ class MainActivity:ComponentActivity(){
  }
 }
 
-@Composable private fun TopHeader(){
+@Composable private fun TopHeader(onSearch:()->Unit,onMessages:()->Unit,onNotifications:()->Unit){
  Row(Modifier.fillMaxWidth().background(Ink).padding(start=12.dp,end=12.dp,top=13.dp,bottom=12.dp),verticalAlignment=Alignment.CenterVertically){
   Column {Text("LIFET SHINE",fontSize=17.sp,fontWeight=FontWeight.ExtraBold,color=Color.White);Text("A tua rede. A tua comunidade.",fontSize=9.sp,color=Muted)}
   Spacer(Modifier.weight(1f))
-  HeaderAction(Icons.Default.Search,"Pesquisar");Spacer(Modifier.width(8.dp))
-  HeaderAction(Icons.Default.ChatBubbleOutline,"Mensagens");Spacer(Modifier.width(8.dp))
-  HeaderAction(Icons.Default.NotificationsNone,"Notificações")
+  HeaderAction(Icons.Default.Search,"Pesquisar",onSearch);Spacer(Modifier.width(8.dp))
+  HeaderAction(Icons.Default.ChatBubbleOutline,"Mensagens",onMessages);Spacer(Modifier.width(8.dp))
+  HeaderAction(Icons.Default.NotificationsNone,"Notificações",onNotifications)
  }
  Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
 }
-@Composable private fun HeaderAction(icon:ImageVector,label:String){
- Box(Modifier.size(34.dp).background(Panel,CircleShape).clickable{},contentAlignment=Alignment.Center){Icon(icon,label,tint=Color.White,modifier=Modifier.size(18.dp))}
+@Composable private fun HeaderAction(icon:ImageVector,label:String,onClick:()->Unit){
+ Box(Modifier.size(34.dp).background(Panel,CircleShape).clickable{onClick()},contentAlignment=Alignment.Center){Icon(icon,label,tint=Color.White,modifier=Modifier.size(18.dp))}
 }
 
 @Composable private fun HomeFeed(api:LifetApi){
@@ -213,7 +227,7 @@ class MainActivity:ComponentActivity(){
  }
 }
 
-@Composable private fun FriendsScreen(api:LifetApi){
+@Composable private fun FriendsScreen(api:LifetApi,onOpenMessages:()->Unit){
  var query by remember { mutableStateOf("") }
  var people by remember { mutableStateOf(listOf<JSONObject>()) }
  var message by remember { mutableStateOf("") }
@@ -232,7 +246,10 @@ class MainActivity:ComponentActivity(){
       Text(person.optString("display_name"),color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
       Text("@"+person.optString("username"),color=Muted,fontSize=10.sp)
      }
-     Button(onClick={scope.launch{try{api.sendFriendRequest(person.optString("id"));message="Pedido enviado."}catch(e:Exception){message=e.message ?: "Não foi possível enviar."}}},colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("Adicionar",color=Color.Black,fontSize=10.sp)}
+     Column(horizontalAlignment=Alignment.End){
+      Button(onClick={scope.launch{try{api.sendFriendRequest(person.optString("id"));message="Pedido enviado."}catch(e:Exception){message=e.message ?: "Não foi possível enviar."}}},colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("Adicionar",color=Color.Black,fontSize=10.sp)}
+      Text("Mensagem",color=Accent,fontSize=10.sp,modifier=Modifier.clickable{scope.launch{try{val cid=api.startConversation(person.optString("id"));api.setActiveConversationId(cid);onOpenMessages()}catch(e:Exception){message=e.message ?: "Não foi possível iniciar conversa."}}}.padding(top=6.dp))
+     }
     }
    }
   }
