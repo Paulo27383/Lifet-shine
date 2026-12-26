@@ -313,7 +313,7 @@ class MainActivity:ComponentActivity(){
   if(!api.isConfigured||!api.isLoggedIn)Text("Inicia sessão para receber notificações da comunidade.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=10.dp))
   items.forEach{item->
    Surface(color=Panel,shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth().padding(top=8.dp).clickable{
-    scope.launch{try{api.markNotificationRead(item.optString("id"));item.put("read_at","read")}catch(e:Exception){notice=e.message ?: "Não foi possível actualizar."}}
+    scope.launch{try{api.markNotificationRead(item.optString("id"));items=items.map{current->if(current.optString("id")==item.optString("id"))JSONObject(current.toString()).put("read_at","read") else current}}catch(e:Exception){notice=e.message ?: "Não foi possível actualizar."}}
    }){
     Column(Modifier.padding(12.dp)){
      Text(item.optString("type").replace('_',' ').replaceFirstChar{it.uppercase()},color=Color.White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
