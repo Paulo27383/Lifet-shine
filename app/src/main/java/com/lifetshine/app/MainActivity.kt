@@ -36,7 +36,7 @@ private val navItems=listOf(
  NavItem("Vídeos",Icons.Default.OndemandVideo), NavItem("Marketplace",Icons.Default.Storefront),
  NavItem("Grupos",Icons.Default.Groups), NavItem("Memórias",Icons.Default.History),
  NavItem("Eventos",Icons.Default.Event), NavItem("Páginas",Icons.Default.Flag),
- NavItem("Feeds",Icons.Default.DynamicFeed), NavItem("Perfil",Icons.Default.AccountCircle), NavItem("Conta",Icons.Default.Lock), NavItem("Menu",Icons.Default.Menu)
+ NavItem("Feeds",Icons.Default.DynamicFeed), NavItem("Pesquisar",Icons.Default.Search), NavItem("Perfil",Icons.Default.AccountCircle), NavItem("Conta",Icons.Default.Lock), NavItem("Menu",Icons.Default.Menu)
 )
 
 class MainActivity:ComponentActivity(){
@@ -54,7 +54,7 @@ class MainActivity:ComponentActivity(){
    NavigationRail(selected,railWidth){selected=it}
    Column(Modifier.weight(1f).fillMaxHeight()){
     TopHeader()
-    when (navItems[selected].label) { "Início" -> HomeFeed(); "Perfil" -> ProfileScreen(); "Conta" -> AccountScreen(); else -> SectionScreen(navItems[selected]) }
+    when (navItems[selected].label) { "Início" -> HomeFeed(); "Amigos" -> FriendsScreen(); "Pesquisar" -> SearchScreen(); "Perfil" -> ProfileScreen(); "Conta" -> AccountScreen(); else -> SectionScreen(navItems[selected]) }
    }
   }
  }
@@ -90,10 +90,14 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun HomeFeed(){
+ var posts by remember { mutableStateOf(listOf<String>()) }
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=12.dp,vertical=12.dp)){
   Text("Olá! Bem-vindo à LIFET SHINE.",fontSize=18.sp,fontWeight=FontWeight.Bold,color=Color.White)
   Text("Partilha momentos e acompanha a tua comunidade.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=4.dp,bottom=14.dp))
-  StoriesStrip();Spacer(Modifier.height(13.dp));CreatePostCard();Spacer(Modifier.height(12.dp))
+  StoriesStrip();Spacer(Modifier.height(13.dp))
+  CreatePostCard(onPublish={content->posts=listOf(content)+posts})
+  Spacer(Modifier.height(12.dp))
+  posts.forEach { LocalPostCard(it); Spacer(Modifier.height(10.dp)) }
   DemoPostCard();Spacer(Modifier.height(12.dp));DemoPostCard(true);Spacer(Modifier.height(20.dp))
  }
 }
@@ -113,16 +117,39 @@ class MainActivity:ComponentActivity(){
   Text(label,color=Muted,fontSize=9.sp,maxLines=1,modifier=Modifier.padding(top=4.dp))
  }
 }
-@Composable private fun CreatePostCard(){
+@Composable private fun CreatePostCard(onPublish:(String)->Unit){
+ var content by remember { mutableStateOf("") }
  Surface(color=Panel,shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth()){
   Column(Modifier.padding(12.dp)){
    Row(verticalAlignment=Alignment.CenterVertically){
     Box(Modifier.size(35.dp).background(Accent,CircleShape),contentAlignment=Alignment.Center){Icon(Icons.Default.PersonOutline,null,tint=Color.White)}
-    Text("  Em que estás a pensar?",color=Muted,fontSize=12.sp)
+    Text("  Partilha uma atualização",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
    }
-   Spacer(Modifier.height(10.dp));Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-   Row(Modifier.fillMaxWidth().padding(top=10.dp),horizontalArrangement=Arrangement.SpaceEvenly){
-    Text("＋ Foto",color=Accent,fontSize=11.sp);Text("▶ Vídeo",color=Accent,fontSize=11.sp);Text("◎ Sentimento",color=Accent,fontSize=11.sp)
+   OutlinedTextField(value=content,onValueChange={if(it.length<=2000)content=it},modifier=Modifier.fillMaxWidth().padding(top=8.dp),placeholder={Text("Em que estás a pensar?",color=Muted)},minLines=2,maxLines=5)
+   Row(Modifier.fillMaxWidth().padding(top=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+    Text("Até 2.000 caracteres",color=Muted,fontSize=9.sp)
+    Button(onClick={onPublish(content.trim());content=""},enabled=content.isNotBlank(),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("Publicar",color=Color.Black)}
+   }
+   Text("A publicação fica apenas nesta sessão do dispositivo; ainda não é enviada para outros utilizadores.",color=Muted,fontSize=9.sp,lineHeight=13.sp)
+  }
+ }
+}
+@Composable private fun LocalPostCard(content:String){
+ var liked by remember { mutableStateOf(false) }
+ Surface(color=Panel,shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth()){
+  Column(Modifier.padding(12.dp)){
+   Row(verticalAlignment=Alignment.CenterVertically){
+    Box(Modifier.size(34.dp).background(Accent,CircleShape),contentAlignment=Alignment.Center){Icon(Icons.Default.Person,null,tint=Color.White)}
+    Column(Modifier.padding(start=8.dp)){
+     Text("A tua publicação",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Bold)
+     Text("Rascunho local · Não sincronizado",color=Muted,fontSize=9.sp)
+    }
+   }
+   Text(content,color=Color.White,fontSize=13.sp,lineHeight=19.sp,modifier=Modifier.padding(vertical=12.dp))
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+    Text(if(liked)"Gostaste" else "Gostar",color=if(liked)Accent else Muted,fontSize=11.sp,modifier=Modifier.clickable{liked=!liked})
+    Text("Comentar",color=Muted,fontSize=11.sp)
+    Text("Partilhar",color=Muted,fontSize=11.sp)
    }
   }
  }
@@ -150,6 +177,36 @@ class MainActivity:ComponentActivity(){
     Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{}){
      Icon(Icons.Default.Share,"Partilhar",tint=Muted,modifier=Modifier.size(15.dp));Text("  Partilhar",color=Muted,fontSize=10.sp)
     }
+   }
+  }
+ }
+}
+
+@Composable private fun FriendsScreen(){
+ var query by remember { mutableStateOf("") }
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
+  Text("Amigos",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+  Text("Encontra pessoas e constrói a tua comunidade.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=5.dp,bottom=14.dp))
+  OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Pesquisar nome ou utilizador")},leadingIcon={Icon(Icons.Default.Search,null)})
+  Surface(color=Panel,shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth().padding(top=14.dp)){
+   Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally){
+    Icon(Icons.Default.PeopleOutline,null,tint=Accent,modifier=Modifier.size(34.dp))
+    Text("A tua lista de amigos aparecerá aqui",color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=14.sp,modifier=Modifier.padding(top=9.dp))
+    Text("Ainda não existem ligações sincronizadas. Quando o serviço de contas estiver ativo, poderás enviar e aceitar pedidos reais.",color=Muted,fontSize=11.sp,lineHeight=16.sp,modifier=Modifier.padding(top=6.dp))
+   }
+  }
+ }
+}
+@Composable private fun SearchScreen(){
+ var query by remember { mutableStateOf("") }
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
+  Text("Pesquisar",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+  Text("Procura pessoas e publicações públicas.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=5.dp,bottom=14.dp))
+  OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("O que procuras?")},leadingIcon={Icon(Icons.Default.Search,null)})
+  Surface(color=Panel,shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth().padding(top=14.dp)){
+   Column(Modifier.padding(16.dp)){
+    Text(if(query.isBlank())"Começa uma pesquisa" else "Pesquisa ainda indisponível",color=Color.White,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+    Text("Os resultados reais dependem do índice de pesquisa do servidor. Não vamos inventar perfis nem publicações.",color=Muted,fontSize=11.sp,lineHeight=16.sp,modifier=Modifier.padding(top=7.dp))
    }
   }
  }
