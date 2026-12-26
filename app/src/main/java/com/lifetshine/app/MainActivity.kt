@@ -59,7 +59,7 @@ class MainActivity:ComponentActivity(){
    NavigationRail(selected,railWidth){selected=it}
    Column(Modifier.weight(1f).fillMaxHeight()){
     TopHeader()
-    when (navItems[selected].label) { "Início" -> HomeFeed(); "Amigos" -> FriendsScreen(); "Pesquisar" -> SearchScreen(); "Perfil" -> ProfileScreen(); "Conta" -> AccountScreen(api); else -> SectionScreen(navItems[selected]) }
+    when (navItems[selected].label) { "Início" -> HomeFeed(api); "Amigos" -> FriendsScreen(api); "Pesquisar" -> SearchScreen(); "Perfil" -> ProfileScreen(api); "Conta" -> AccountScreen(api); else -> SectionScreen(navItems[selected]) }
    }
   }
  }
@@ -212,17 +212,27 @@ class MainActivity:ComponentActivity(){
  }
 }
 
-@Composable private fun FriendsScreen(){
+@Composable private fun FriendsScreen(api:LifetApi){
  var query by remember { mutableStateOf("") }
+ var people by remember { mutableStateOf(listOf<JSONObject>()) }
+ var message by remember { mutableStateOf("") }
+ val scope= rememberCoroutineScope()
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
   Text("Amigos",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
-  Text("Encontra pessoas e constrói a tua comunidade.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=5.dp,bottom=14.dp))
-  OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Pesquisar nome ou utilizador")},leadingIcon={Icon(Icons.Default.Search,null)})
-  Surface(color=Panel,shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth().padding(top=14.dp)){
-   Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally){
-    Icon(Icons.Default.PeopleOutline,null,tint=Accent,modifier=Modifier.size(34.dp))
-    Text("A tua lista de amigos aparecerá aqui",color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=14.sp,modifier=Modifier.padding(top=9.dp))
-    Text("Ainda não existem ligações sincronizadas. Quando o serviço de contas estiver ativo, poderás enviar e aceitar pedidos reais.",color=Muted,fontSize=11.sp,lineHeight=16.sp,modifier=Modifier.padding(top=6.dp))
+  Text("Encontra pessoas reais da comunidade.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=5.dp,bottom=14.dp))
+  OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Nome ou utilizador")},leadingIcon={Icon(Icons.Default.Search,null)})
+  Button(onClick={scope.launch{try{val found=api.searchUsers(query);people=(0 until found.length()).mapNotNull{found.optJSONObject(it)};message=""}catch(e:Exception){message=e.message ?: "Pesquisa falhou."}}},enabled=api.isConfigured&&api.isLoggedIn&&query.trim().length>=2,modifier=Modifier.fillMaxWidth().padding(top=8.dp),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("Pesquisar",color=Color.Black)}
+  if(!api.isLoggedIn||!api.isConfigured)Text("Liga o servidor e inicia sessão para procurar membros.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=12.dp))
+  if(message.isNotBlank())Text(message,color=Accent,fontSize=11.sp,modifier=Modifier.padding(top=8.dp))
+  people.forEach{person->
+   Surface(color=Panel,shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth().padding(top=9.dp)){
+    Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){
+     Column(Modifier.weight(1f)){
+      Text(person.optString("display_name"),color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
+      Text("@"+person.optString("username"),color=Muted,fontSize=10.sp)
+     }
+     Button(onClick={scope.launch{try{api.sendFriendRequest(person.optString("id"));message="Pedido enviado."}catch(e:Exception){message=e.message ?: "Não foi possível enviar."}}},colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("Adicionar",color=Color.Black,fontSize=10.sp)}
+    }
    }
   }
  }
@@ -242,30 +252,26 @@ class MainActivity:ComponentActivity(){
  }
 }
 
-@Composable private fun ProfileScreen(){
- var displayName by remember { mutableStateOf("") }
- var username by remember { mutableStateOf("") }
- var bio by remember { mutableStateOf("") }
- var saved by remember { mutableStateOf(false) }
+@Composable private fun ProfileScreen(api:LifetApi){
+ var displayName by remember{mutableStateOf(api.savedUserName)}
+ var bio by remember{mutableStateOf("")}
+ var notice by remember{mutableStateOf("")}
+ val scope= rememberCoroutineScope()
+ LaunchedEffect(api.isLoggedIn){if(api.isLoggedIn)try{val user=api.me().optJSONObject("user");displayName=user?.optString("display_name")?:displayName;bio=user?.optString("bio")?:""}catch(e:Exception){notice=e.message?: ""}}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
   Text("O teu perfil",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
-  Text("Define como queres apresentar-te na LIFET SHINE.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=6.dp,bottom=16.dp))
+  Text("Os teus dados guardados na comunidade.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=6.dp,bottom=16.dp))
   Surface(color=Panel,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
-   Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally){
-    Box(Modifier.size(76.dp).background(Accent,CircleShape),contentAlignment=Alignment.Center){Icon(Icons.Default.Person,null,tint=Color.White,modifier=Modifier.size(40.dp))}
-    Text("Fotografia de perfil",color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=7.dp))
-    Spacer(Modifier.height(16.dp))
-    OutlinedTextField(value=displayName,onValueChange={displayName=it;saved=false},label={Text("Nome de apresentação")},singleLine=true,modifier=Modifier.fillMaxWidth())
+   Column(Modifier.padding(16.dp)){
+    OutlinedTextField(value=displayName,onValueChange={displayName=it},label={Text("Nome de apresentação")},singleLine=true,modifier=Modifier.fillMaxWidth())
     Spacer(Modifier.height(9.dp))
-    OutlinedTextField(value=username,onValueChange={username=it;saved=false},label={Text("Nome de utilizador")},singleLine=true,modifier=Modifier.fillMaxWidth())
-    Spacer(Modifier.height(9.dp))
-    OutlinedTextField(value=bio,onValueChange={bio=it;saved=false},label={Text("Biografia")},modifier=Modifier.fillMaxWidth(),minLines=3)
+    OutlinedTextField(value=bio,onValueChange={bio=it},label={Text("Biografia")},modifier=Modifier.fillMaxWidth(),minLines=3)
     Spacer(Modifier.height(12.dp))
-    Button(onClick={saved=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("Guardar rascunho do perfil",color=Color.Black)}
-    if(saved) Text("Rascunho guardado apenas nesta sessão.",color=Accent,fontSize=11.sp,modifier=Modifier.padding(top=8.dp))
+    Button(onClick={scope.launch{try{api.updateProfile(displayName,bio);notice="Perfil actualizado no servidor."}catch(e:Exception){notice=e.message?: "Falha ao guardar."}}},enabled=api.isConfigured&&api.isLoggedIn&&displayName.trim().length>=2,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("Guardar perfil",color=Color.Black)}
+    if(notice.isNotBlank())Text(notice,color=Accent,fontSize=11.sp,modifier=Modifier.padding(top=8.dp))
    }
   }
-  Text("A publicação do perfil e as definições de privacidade serão ativadas quando a conta estiver ligada ao servidor.",color=Muted,fontSize=11.sp,lineHeight=16.sp,modifier=Modifier.padding(top=12.dp))
+  if(!api.isLoggedIn)Text("Inicia sessão para editar o perfil.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=12.dp))
  }
 }
 
