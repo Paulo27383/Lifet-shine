@@ -41,6 +41,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           test -n "$JWT_SECRET"
+          test "${#JWT_SECRET}" -ge 32
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           ! grep -q "REPLACE_WITH_D1_DATABASE_ID" wrangler.toml
