@@ -6,7 +6,9 @@
 - Identificador Android: `com.lifetshine.app`.
 - SDK mínimo: 23; compile/target SDK: 35; JDK 17.
 - O cliente atual é um protótipo de interface. Ainda não existe API de produção ligada à aplicação.
-- Backend, base de dados, armazenamento de media e alojamento continuam por escolher; não assumir que qualquer serviço está operacional.
+- Primeira API: Cloudflare Workers + D1, com configuração e migrações em `backend/`.
+- A API está no código, mas ainda não foi publicada nem validada remotamente.
+- O armazenamento de media ainda não foi implementado.
 
 ## Estrutura de responsabilidades pretendida
 
