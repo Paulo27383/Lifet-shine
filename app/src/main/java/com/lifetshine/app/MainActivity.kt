@@ -5,127 +5,161 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.PersonOutline
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Ink = Color(0xFF080808)
-private val Panel = Color(0xFF1B1B1B)
-private val Accent = Color(0xFFFF8A00)
-private val Muted = Color(0xFFCCCCCC)
+private val Ink=Color(0xFF080808)
+private val Panel=Color(0xFF1B1B1B)
+private val Accent=Color(0xFFFF8A00)
+private val Muted=Color(0xFFBDBDBD)
+private val Line=Color(0xFF303030)
 
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = Accent,
-                background = Ink,
-                surface = Panel,
-                onBackground = Color.White,
-                onSurface = Color.White
-            )) { LifeTShineApp() }
-        }
-    }
+private data class NavItem(val label:String,val icon:ImageVector)
+private val navItems=listOf(
+ NavItem("Início",Icons.Default.Home), NavItem("Amigos",Icons.Default.People),
+ NavItem("Vídeos",Icons.Default.OndemandVideo), NavItem("Marketplace",Icons.Default.Storefront),
+ NavItem("Grupos",Icons.Default.Groups), NavItem("Memórias",Icons.Default.History),
+ NavItem("Eventos",Icons.Default.Event), NavItem("Páginas",Icons.Default.Flag),
+ NavItem("Feeds",Icons.Default.DynamicFeed), NavItem("Menu",Icons.Default.Menu)
+)
+
+class MainActivity:ComponentActivity(){
+ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
+  setContent { MaterialTheme(colorScheme=darkColorScheme(primary=Accent,secondary=Accent,background=Ink,surface=Panel,onBackground=Color.White,onSurface=Color.White)){LifeTShineApp()} }
+ }
 }
 
-@Composable
-private fun LifeTShineApp() {
-    var selected by remember { mutableIntStateOf(0) }
-    val icons = listOf(
-        Icons.Default.Home,
-        Icons.Default.Search,
-        Icons.Default.Add,
-        Icons.Default.NotificationsNone,
-        Icons.Default.PersonOutline
-    )
-    val destination = NavigationDestinations.all[selected]
+@Composable private fun LifeTShineApp(){
+ var selected by remember { mutableIntStateOf(0) }
+ Surface(Modifier.fillMaxSize(),color=Ink){
+  Row(Modifier.fillMaxSize()){
+   NavigationRail(selected){selected=it}
+   Column(Modifier.weight(1f).fillMaxHeight()){
+    TopHeader()
+    if(selected==0) HomeFeed() else SectionScreen(navItems[selected])
+   }
+  }
+ }
+}
 
-    Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.weight(1f).padding(horizontal = 22.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 28.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier.size(42.dp).background(Accent, RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("L", color = Color.White, fontWeight = FontWeight.Black, fontSize = 24.sp)
-                    }
-                    Column(modifier = Modifier.padding(start = 12.dp)) {
-                        Text("LIFET SHINE", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        Text("CONECTA-TE AO QUE IMPORTA", fontSize = 9.sp, color = Muted, letterSpacing = 1.4.sp)
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
-                    Box(modifier = Modifier.size(10.dp).background(Color(0xFFFF8A00), CircleShape))
-                }
+@Composable private fun NavigationRail(selected:Int,onSelect:(Int)->Unit){
+ Column(Modifier.width(76.dp).fillMaxHeight().background(Panel).verticalScroll(rememberScrollState()).padding(vertical=10.dp,horizontal=5.dp),horizontalAlignment=Alignment.CenterHorizontally){
+  Box(Modifier.size(42.dp).background(Accent,RoundedCornerShape(13.dp)),contentAlignment=Alignment.Center){Text("L",fontSize=25.sp,fontWeight=FontWeight.Black,color=Color.White)}
+  Text("LIFET",fontSize=9.sp,fontWeight=FontWeight.Bold,color=Color.White,modifier=Modifier.padding(top=4.dp,bottom=14.dp))
+  navItems.forEachIndexed{index,item->
+   val active=selected==index
+   Column(Modifier.fillMaxWidth().padding(vertical=3.dp).background(if(active)Color(0xFF3A260F) else Color.Transparent,RoundedCornerShape(12.dp)).clickable{onSelect(index)}.padding(vertical=9.dp),horizontalAlignment=Alignment.CenterHorizontally){
+    Icon(item.icon,item.label,tint=if(active)Accent else Muted,modifier=Modifier.size(21.dp))
+    Text(item.label,color=if(active)Accent else Muted,fontSize=8.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.padding(top=3.dp))
+   }
+  }
+ }
+}
 
-                Text("Olá, bem-vindo.", fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "Um novo espaço para partilhar a tua vida.",
-                    color = Muted,
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(top = 7.dp, bottom = 24.dp)
-                )
+@Composable private fun TopHeader(){
+ Row(Modifier.fillMaxWidth().background(Ink).padding(start=12.dp,end=12.dp,top=13.dp,bottom=12.dp),verticalAlignment=Alignment.CenterVertically){
+  Column {Text("LIFET SHINE",fontSize=17.sp,fontWeight=FontWeight.ExtraBold,color=Color.White);Text("A tua rede. A tua comunidade.",fontSize=9.sp,color=Muted)}
+  Spacer(Modifier.weight(1f))
+  HeaderAction(Icons.Default.Search,"Pesquisar");Spacer(Modifier.width(8.dp))
+  HeaderAction(Icons.Default.ChatBubbleOutline,"Mensagens");Spacer(Modifier.width(8.dp))
+  HeaderAction(Icons.Default.NotificationsNone,"Notificações")
+ }
+ Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+}
+@Composable private fun HeaderAction(icon:ImageVector,label:String){
+ Box(Modifier.size(34.dp).background(Panel,CircleShape).clickable{},contentAlignment=Alignment.Center){Icon(icon,label,tint=Color.White,modifier=Modifier.size(18.dp))}
+}
 
-                Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Text(destination.label.uppercase(), color = Accent, fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        Text(destination.headline, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = 12.dp))
-                        Text(destination.description, color = Muted, fontSize = 13.sp, lineHeight = 19.sp,
-                            modifier = Modifier.padding(top = 10.dp))
-                    }
-                }
-
-                Spacer(modifier = Modifier.padding(top = 18.dp))
-                Text("A tua comunidade. A tua história.", color = Muted, fontSize = 12.sp)
-            }
-
-            NavigationBar(containerColor = Panel) {
-                NavigationDestinations.all.forEachIndexed { index, item ->
-                    NavigationBarItem(
-                        selected = selected == index,
-                        onClick = { selected = index },
-                        icon = { Icon(icons[index], contentDescription = item.label) },
-                        label = { Text(item.label, fontSize = 10.sp) }
-                    )
-                }
-            }
-        }
+@Composable private fun HomeFeed(){
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=12.dp,vertical=12.dp)){
+  Text("Olá! Bem-vindo à LIFET SHINE.",fontSize=18.sp,fontWeight=FontWeight.Bold,color=Color.White)
+  Text("Partilha momentos e acompanha a tua comunidade.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=4.dp,bottom=14.dp))
+  StoriesStrip();Spacer(Modifier.height(13.dp));CreatePostCard();Spacer(Modifier.height(12.dp))
+  DemoPostCard();Spacer(Modifier.height(12.dp));DemoPostCard(true);Spacer(Modifier.height(20.dp))
+ }
+}
+@Composable private fun StoriesStrip(){
+ Column{
+  Text("Histórias",color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold)
+  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top=9.dp),horizontalArrangement=Arrangement.spacedBy(9.dp)){
+   StoryBubble("A tua",true);StoryBubble("Exemplo 1");StoryBubble("Exemplo 2");StoryBubble("Exemplo 3");StoryBubble("Exemplo 4")
+  }
+ }
+}
+@Composable private fun StoryBubble(label:String,own:Boolean=false){
+ Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.width(57.dp)){
+  Box(Modifier.size(52.dp).background(if(own)Accent else Panel,CircleShape).clickable{},contentAlignment=Alignment.Center){
+   if(own)Icon(Icons.Default.Add,"Criar história",tint=Color.White,modifier=Modifier.size(27.dp)) else Text(label.takeLast(1),color=Accent,fontWeight=FontWeight.Bold,fontSize=18.sp)
+  }
+  Text(label,color=Muted,fontSize=9.sp,maxLines=1,modifier=Modifier.padding(top=4.dp))
+ }
+}
+@Composable private fun CreatePostCard(){
+ Surface(color=Panel,shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth()){
+  Column(Modifier.padding(12.dp)){
+   Row(verticalAlignment=Alignment.CenterVertically){
+    Box(Modifier.size(35.dp).background(Accent,CircleShape),contentAlignment=Alignment.Center){Icon(Icons.Default.PersonOutline,null,tint=Color.White)}
+    Text("  Em que estás a pensar?",color=Muted,fontSize=12.sp)
+   }
+   Spacer(Modifier.height(10.dp));Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+   Row(Modifier.fillMaxWidth().padding(top=10.dp),horizontalArrangement=Arrangement.SpaceEvenly){
+    Text("＋ Foto",color=Accent,fontSize=11.sp);Text("▶ Vídeo",color=Accent,fontSize=11.sp);Text("◎ Sentimento",color=Accent,fontSize=11.sp)
+   }
+  }
+ }
+}
+@Composable private fun DemoPostCard(second:Boolean=false){
+ var liked by remember{mutableStateOf(false)}
+ Surface(color=Panel,shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth()){
+  Column(Modifier.padding(12.dp)){
+   Row(verticalAlignment=Alignment.CenterVertically){
+    Box(Modifier.size(34.dp).background(Color(0xFF383838),CircleShape),contentAlignment=Alignment.Center){Text(if(second)"C" else "L",color=Accent,fontWeight=FontWeight.Bold)}
+    Column(Modifier.padding(start=8.dp)){
+     Text(if(second)"Comunidade LIFET" else "LIFET SHINE",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Bold)
+     Text("Conteúdo demonstrativo · Exemplo",color=Muted,fontSize=9.sp)
     }
+   }
+   Text(if(second)"Descobre, participa e cria ligações com pessoas que partilham os teus interesses." else "Este é o início do teu feed. As publicações reais dos membros aparecerão aqui quando a comunidade estiver ligada.",color=Color.White,fontSize=12.sp,lineHeight=18.sp,modifier=Modifier.padding(top=12.dp,bottom=12.dp))
+   Box(Modifier.fillMaxWidth().height(105.dp).background(Color(0xFF262626),RoundedCornerShape(10.dp)),contentAlignment=Alignment.Center){Text("ESPAÇO PARA CONTEÚDO",color=Muted,fontSize=10.sp,letterSpacing=1.sp)}
+   Row(Modifier.fillMaxWidth().padding(top=11.dp),horizontalArrangement=Arrangement.SpaceBetween){
+    Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{liked=!liked}){
+     Icon(Icons.Default.ThumbUp,"Gostar",tint=if(liked)Accent else Muted,modifier=Modifier.size(16.dp));Text(if(liked)"  Gostaste" else "  Gostar",color=if(liked)Accent else Muted,fontSize=10.sp)
+    }
+    Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{}){
+     Icon(Icons.Default.ChatBubbleOutline,"Comentar",tint=Muted,modifier=Modifier.size(15.dp));Text("  Comentar",color=Muted,fontSize=10.sp)
+    }
+    Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{}){
+     Icon(Icons.Default.Share,"Partilhar",tint=Muted,modifier=Modifier.size(15.dp));Text("  Partilhar",color=Muted,fontSize=10.sp)
+    }
+   }
+  }
+ }
+}
+@Composable private fun SectionScreen(item:NavItem){
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
+  Text(item.label,color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+  Text("Esta área faz parte da estrutura da LIFET SHINE.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=7.dp))
+  Surface(color=Panel,shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth().padding(top=18.dp)){
+   Column(Modifier.padding(16.dp)){
+    Text("Estamos a preparar esta funcionalidade.",color=Color.White,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+    Text("O próximo passo é ligar esta secção a dados e ações reais. Não serão apresentados resultados falsos.",color=Muted,fontSize=12.sp,lineHeight=18.sp,modifier=Modifier.padding(top=8.dp))
+   }
+  }
+ }
 }
