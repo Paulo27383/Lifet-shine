@@ -112,7 +112,7 @@ async function route(req:Request,env:Env):Promise<Response>{
   await env.DB.prepare("UPDATE sessions SET revoked_at=? WHERE id=?").bind(now(),auth.sessionId).run();return json({ok:true});
  }
  if(!auth)return error("UNAUTHENTICATED","Inicia sessão para continuar.",401);
- if(path==="/v1/me/profile"&&method==="PATCH"){
+ if(path==="/v1/me/profile"&&(method==="PATCH"||method==="POST")){
   const b=await bodyOf(req);if(!b)return error("INVALID_JSON","Corpo JSON inválido.");
   const name=String(b.display_name??auth.user.display_name).trim(),bio=String(b.bio??auth.user.bio);
   if(name.length<2||name.length>60||bio.length>300)return error("VALIDATION_ERROR","Nome ou biografia fora dos limites.");
