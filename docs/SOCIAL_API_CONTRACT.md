@@ -169,3 +169,12 @@ Uma fase só é considerada concluída depois de existir backend funcional, auto
 ## Estado de implementação
 
 Todas as rotas desta especificação continuam planeadas. Este contrato não representa um servidor implementado, autenticação ativa, mensagens entregues ou notificações enviadas.
+
+
+## Implementação no repositório (26-12-2026)
+
+A primeira implementação do Worker está em `backend/src/index.ts`, com esquema D1 em `backend/migrations/0001_initial.sql`. Estão codificados endpoints de autenticação/sessões, perfil, feed público, criação de publicações, reações, comentários, pesquisa de membros, pedidos/aceitação/recusa de amizade, listagem de amigos, bloqueios, conversas, mensagens, notificações e denúncias.
+
+O cliente Android chama actualmente os serviços de conta, feed/publicação, pesquisa de membros e edição de perfil. Mensagens, comentários, notificações e controlos sociais ainda precisam de ecrãs e integração no cliente.
+
+**Não está publicado nem validado remotamente.** Upload de media, recuperação de palavra-passe, verificação de email, privacidade avançada, notificações push, pesquisa global e ferramentas de moderação continuam pendentes. Antes de produção, fazer testes de integração, revisão de segurança, políticas de privacidade, backups e monitorização.
