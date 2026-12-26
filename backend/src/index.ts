@@ -247,11 +247,15 @@ async function route(req:Request,env:Env):Promise<Response>{
  const messages=path.match(/^\/v1\/conversations\/([^/]+)\/messages$/);
  if(messages&&method==="GET"){
   const member=await env.DB.prepare("SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(messages[1],auth.user.id).first();if(!member)return error("FORBIDDEN","Acesso à conversa negado.",403);
+  const peer=await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>? LIMIT 1").bind(messages[1],auth.user.id).first<any>();
+  if(peer){const blocked=await env.DB.prepare("SELECT 1 FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(auth.user.id,peer.user_id,peer.user_id,auth.user.id).first();if(blocked)return error("FORBIDDEN","Esta conversa está indisponível.",403);}
   const rows=await env.DB.prepare("SELECT m.id,m.body,m.created_at,m.read_at,m.sender_id,u.username,u.display_name FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.conversation_id=? ORDER BY m.created_at DESC LIMIT 50").bind(messages[1]).all<any>();
   return json({items:rows.results||[]});
  }
  if(messages&&method==="POST"){
   const member=await env.DB.prepare("SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(messages[1],auth.user.id).first();if(!member)return error("FORBIDDEN","Acesso à conversa negado.",403);
+  const peer=await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>? LIMIT 1").bind(messages[1],auth.user.id).first<any>();
+  if(peer){const blocked=await env.DB.prepare("SELECT 1 FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(auth.user.id,peer.user_id,peer.user_id,auth.user.id).first();if(blocked)return error("FORBIDDEN","Esta conversa está indisponível.",403);}
   const b=await bodyOf(req),body=String(b?.body||"").trim();if(!body||body.length>4000)return error("VALIDATION_ERROR","Mensagem vazia ou demasiado longa.");
   const mid=id(),stamp=now();
   await env.DB.prepare("INSERT INTO messages(id,conversation_id,sender_id,body,created_at) VALUES(?,?,?,?,?)").bind(mid,messages[1],auth.user.id,body,stamp).run();
