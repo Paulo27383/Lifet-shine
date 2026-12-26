@@ -5,32 +5,17 @@ Backend inicial para Cloudflare Workers + D1. O código inclui registo/login, se
 ## 1. Criar a base de dados D1
 
 1. Cria/abre uma conta Cloudflare.
-2. No terminal, dentro de `backend/`, instala as dependências com `npm install`.
-3. Executa `npx wrangler login`.
-4. Cria a base de dados:
-
-```bash
-npx wrangler d1 create lifet-shine-db
-```
-
-5. Copia o `database_id` devolvido e substitui `REPLACE_WITH_D1_DATABASE_ID` em `wrangler.toml`.
-6. Aplica a migração:
-
-```bash
-npx wrangler d1 migrations apply lifet-shine-db --remote
-```
+2. Cria um API Token com permissões **Workers Scripts: Edit**, **D1: Edit** e leitura da conta.
+3. No GitHub, abre **Settings → Secrets and variables → Actions** e cria:
+   - `CLOUDFLARE_API_TOKEN`
+   - `CLOUDFLARE_ACCOUNT_ID`
+   - `LIFET_JWT_SECRET` (valor aleatório forte com pelo menos 32 bytes).
+4. O workflow manual cria a base D1 se ainda não existir, aplica as migrações e publica o Worker. Não precisas de escrever o ID D1 manualmente quando usas o workflow.
+5. Para deploy local, instala `npm install`, executa `npx wrangler login`, cria a base com `npx wrangler d1 create lifet-shine-db` e substitui `REPLACE_WITH_D1_DATABASE_ID` em `wrangler.toml`.
 
 ## 2. Configurar o segredo e publicar
 
-Gera um segredo aleatório forte (mínimo 32 bytes) e guarda-o como segredo do Worker:
-
-```bash
-npx wrangler deploy
-npx wrangler secret put JWT_SECRET
-npx wrangler deploy
-```
-
-O comando pede o valor do segredo sem o colocar no código. Nunca o guardes no Git, no APK ou em mensagens públicas.
+O workflow cria primeiro a versão protegida por uma verificação de configuração, guarda o segredo JWT como secret do Worker e publica novamente. Para deploy local, publica uma primeira versão, executa `npx wrangler secret put JWT_SECRET` e volta a executar `npx wrangler deploy`. O comando pede o valor sem o colocar no código. Nunca o guardes no Git, no APK ou em mensagens públicas.
 
 ## 3. Configurar o Android
 
