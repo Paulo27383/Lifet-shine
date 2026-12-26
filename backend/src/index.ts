@@ -194,6 +194,52 @@ async function route(req:Request,env:Env):Promise<Response>{
    env.DB.prepare("INSERT INTO conversation_members(conversation_id,user_id,joined_at) VALUES(?,?,?)").bind(cid,target,stamp)
   ]);return json({conversation_id:cid},201);
  }
+ const decline=path.match(/^\/v1\/friend-requests\/([^/]+)\/decline$/);
+ if(decline&&method==="POST"){
+  const result=await env.DB.prepare("UPDATE friend_requests SET status='declined',responded_at=? WHERE id=? AND receiver_id=? AND status='pending'").bind(now(),decline[1],auth.user.id).run();
+  if(!result.meta.changes)return error("NOT_FOUND","Pedido não encontrado.",404);
+  return json({ok:true,status:"declined"});
+ }
+ if(path==="/v1/friends"&&method==="GET"){
+  const rows=await env.DB.prepare("SELECT u.id,u.username,u.display_name,u.bio FROM friendships f JOIN users u ON u.id=CASE WHEN f.user_low_id=? THEN f.user_high_id ELSE f.user_low_id END WHERE f.user_low_id=? OR f.user_high_id=? ORDER BY u.username LIMIT 100").bind(auth.user.id,auth.user.id,auth.user.id).all<any>();
+  return json({items:rows.results||[]});
+ }
+ const blockRoute=path.match(/^\/v1\/users\/([^/]+)\/block$/);
+ if(blockRoute&&method==="POST"){
+  if(blockRoute[1]===auth.user.id)return error("VALIDATION_ERROR","Não podes bloquear a tua própria conta.");
+  await env.DB.prepare("INSERT OR IGNORE INTO blocks(blocker_id,blocked_id,created_at) VALUES(?,?,?)").bind(auth.user.id,blockRoute[1],now()).run();
+  const [low,high]=[auth.user.id,blockRoute[1]].sort();
+  await env.DB.prepare("DELETE FROM friendships WHERE user_low_id=? AND user_high_id=?").bind(low,high).run();
+  await env.DB.prepare("UPDATE friend_requests SET status='cancelled',responded_at=? WHERE status='pending' AND ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?))").bind(now(),auth.user.id,blockRoute[1],blockRoute[1],auth.user.id).run();
+  return json({ok:true,blocked:true});
+ }
+ if(blockRoute&&method==="DELETE"){
+  await env.DB.prepare("DELETE FROM blocks WHERE blocker_id=? AND blocked_id=?").bind(auth.user.id,blockRoute[1]).run();
+  return json({ok:true,blocked:false});
+ }
+ const postComments=path.match(/^\/v1\/posts\/([^/]+)\/comments$/);
+ if(postComments&&method==="GET"){
+  const post=await env.DB.prepare("SELECT id FROM posts WHERE id=? AND deleted_at IS NULL AND visibility='public'").bind(postComments[1]).first();
+  if(!post)return error("NOT_FOUND","Publicação não encontrada.",404);
+  const rows=await env.DB.prepare("SELECT c.id,c.body,c.created_at,u.id AS author_id,u.username,u.display_name FROM comments c JOIN users u ON u.id=c.author_id WHERE c.post_id=? AND c.deleted_at IS NULL ORDER BY c.created_at ASC LIMIT 100").bind(postComments[1]).all<any>();
+  return json({items:rows.results||[]});
+ }
+ if(postComments&&method==="POST"){
+  const post=await env.DB.prepare("SELECT author_id FROM posts WHERE id=? AND deleted_at IS NULL AND visibility='public'").bind(postComments[1]).first<any>();
+  if(!post)return error("NOT_FOUND","Publicação não encontrada.",404);
+  const b=await bodyOf(req),body=String(b?.body||"").trim();
+  if(!body||body.length>1000)return error("VALIDATION_ERROR","Comentário vazio ou demasiado longo.");
+  const commentId=id(),stamp=now();
+  await env.DB.prepare("INSERT INTO comments(id,post_id,author_id,body,created_at) VALUES(?,?,?,?,?)").bind(commentId,postComments[1],auth.user.id,body,stamp).run();
+  if(post.author_id!==auth.user.id)await env.DB.prepare("INSERT INTO notifications(id,recipient_id,actor_id,type,target_id,created_at) VALUES(?,?,?,'comment',?,?)").bind(id(),post.author_id,auth.user.id,commentId,stamp).run();
+  return json({comment:{id:commentId,body,created_at:stamp,author:auth.user}},201);
+ }
+ const commentRoute=path.match(/^\/v1\/comments\/([^/]+)$/);
+ if(commentRoute&&method==="DELETE"){
+  const result=await env.DB.prepare("UPDATE comments SET deleted_at=? WHERE id=? AND author_id=? AND deleted_at IS NULL").bind(now(),commentRoute[1],auth.user.id).run();
+  if(!result.meta.changes)return error("NOT_FOUND","Comentário não encontrado.",404);
+  return json({ok:true});
+ }
  const messages=path.match(/^\/v1\/conversations\/([^/]+)\/messages$/);
  if(messages&&method==="GET"){
   const member=await env.DB.prepare("SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(messages[1],auth.user.id).first();if(!member)return error("FORBIDDEN","Acesso à conversa negado.",403);
