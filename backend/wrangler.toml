@@ -1,0 +1,14 @@
+name = "lifet-shine-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-26"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lifet-shine-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+APP_ENV = "production"
+ACCESS_TOKEN_TTL_SECONDS = "900"
+REFRESH_TOKEN_TTL_DAYS = "30"
