@@ -41,8 +41,7 @@ Abre `https://TEU-WORKER/health`. A resposta esperada contém `ok: true`. Depois
 - `PUT /v1/posts/:id/reaction`, `DELETE /v1/posts/:id/reaction`, `GET/POST /v1/posts/:id/comments`, `DELETE /v1/comments/:id`
 - `GET /v1/users/search`
 - `POST /v1/friend-requests`, `GET /v1/friend-requests`, `POST /v1/friend-requests/:id/accept`, `POST /v1/friend-requests/:id/decline`, `GET /v1/friends`, `POST/DELETE /v1/users/:id/block`
-- `GET/POST /v1/conversations`, `GET/POST /v1/conversations/:id/messages`, `GET /v1/notifications`, `PATCH /v1/notifications/:id/read`, `POST /v1/reports`
-- `GET /v1/notifications`, `POST /v1/reports`
+- `GET/POST /v1/conversations`, `GET/POST /v1/conversations/:id/messages`, `GET /v1/notifications`, `POST /v1/notifications/:id/read`, `POST /v1/reports`
 
 ## Limites conhecidos
 
