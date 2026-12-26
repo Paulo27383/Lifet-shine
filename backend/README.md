@@ -25,6 +25,7 @@ npx wrangler d1 migrations apply lifet-shine-db --remote
 Gera um segredo aleatório forte (mínimo 32 bytes) e guarda-o como segredo do Worker:
 
 ```bash
+npx wrangler deploy
 npx wrangler secret put JWT_SECRET
 npx wrangler deploy
 ```
@@ -52,16 +53,16 @@ Abre `https://TEU-WORKER/health`. A resposta esperada contém `ok: true`. Depois
 - `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/refresh`, `POST /v1/auth/logout`
 - `GET /v1/me`, `POST /v1/me/profile`
 - `GET /v1/feed`, `POST /v1/posts`
-- `PUT /v1/posts/:id/reaction`, `DELETE /v1/posts/:id/reaction`
+- `PUT /v1/posts/:id/reaction`, `DELETE /v1/posts/:id/reaction`, `GET/POST /v1/posts/:id/comments`, `DELETE /v1/comments/:id`
 - `GET /v1/users/search`
-- `POST /v1/friend-requests`, `GET /v1/friend-requests`, `POST /v1/friend-requests/:id/accept`
-- `POST /v1/conversations`, `GET/POST /v1/conversations/:id/messages`
+- `POST /v1/friend-requests`, `GET /v1/friend-requests`, `POST /v1/friend-requests/:id/accept`, `POST /v1/friend-requests/:id/decline`, `GET /v1/friends`
+- `POST /v1/conversations`, `GET/POST /v1/conversations/:id/messages`, `POST/DELETE /v1/users/:id/block`
 - `GET /v1/notifications`, `POST /v1/reports`
 
 ## Limites conhecidos
 
 - Esta é a primeira API operacional prevista; precisa de deploy e testes de aceitação antes de produção.
-- Uploads de imagens, comentários, recusa/cancelamento de pedidos, bloqueio/desbloqueio, feed de amigos, paginação de mensagens, push notifications e pesquisa global ainda não estão completos.
+- Uploads de imagens, cancelamento de pedidos, feed de amigos, paginação de mensagens, push notifications e pesquisa global ainda não estão completos.
 - As mensagens são armazenadas no servidor em texto normal. Não anunciar encriptação ponta a ponta.
 - O hash de palavra-passe usa PBKDF2-HMAC-SHA256 com 310.000 iterações e salt aleatório por conta. Rever parâmetros e política de autenticação numa auditoria antes de produção.
 - Aplicar regras adicionais de abuso/moderação, retenção, privacidade, backups e monitorização antes de abrir ao público.
