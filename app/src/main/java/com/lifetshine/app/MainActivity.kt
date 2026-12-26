@@ -94,16 +94,41 @@ class MainActivity:ComponentActivity(){
  Box(Modifier.size(34.dp).background(Panel,CircleShape).clickable{},contentAlignment=Alignment.Center){Icon(icon,label,tint=Color.White,modifier=Modifier.size(18.dp))}
 }
 
-@Composable private fun HomeFeed(){
- var posts by remember { mutableStateOf(listOf<String>()) }
+@Composable private fun HomeFeed(api:LifetApi){
+ var posts by remember { mutableStateOf(listOf<JSONObject>()) }
+ var notice by remember { mutableStateOf("") }
+ val scope= rememberCoroutineScope()
+ LaunchedEffect(api.isConfigured,api.isLoggedIn){
+  if(api.isConfigured&&api.isLoggedIn)try{
+   val items=api.feed()
+   posts=(0 until items.length()).mapNotNull{items.optJSONObject(it)}
+  }catch(e:Exception){notice=e.message ?: "Falha ao carregar feed."}
+ }
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=12.dp,vertical=12.dp)){
   Text("Olá! Bem-vindo à LIFET SHINE.",fontSize=18.sp,fontWeight=FontWeight.Bold,color=Color.White)
   Text("Partilha momentos e acompanha a tua comunidade.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=4.dp,bottom=14.dp))
   StoriesStrip();Spacer(Modifier.height(13.dp))
-  CreatePostCard(onPublish={content->posts=listOf(content)+posts})
-  Spacer(Modifier.height(12.dp))
-  posts.forEach { LocalPostCard(it); Spacer(Modifier.height(10.dp)) }
-  DemoPostCard();Spacer(Modifier.height(12.dp));DemoPostCard(true);Spacer(Modifier.height(20.dp))
+  CreatePostCard(onPublish={content->scope.launch{
+   try{val post=api.createPost(content).optJSONObject("post") ?: JSONObject();posts=listOf(post)+posts;notice="Publicação enviada."}
+   catch(e:Exception){notice=e.message ?: "Não foi possível publicar."}
+  }})
+  if(notice.isNotBlank())Text(notice,color=Accent,fontSize=10.sp,modifier=Modifier.padding(vertical=8.dp))
+  if(!api.isConfigured||!api.isLoggedIn){
+   Surface(color=Panel,shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth()){
+    Text(if(!api.isConfigured)"Servidor por configurar. A API ainda não foi publicada." else "Inicia sessão para ver e publicar conteúdo real.",color=Muted,fontSize=11.sp,lineHeight=16.sp,modifier=Modifier.padding(14.dp))
+   }
+  }else if(posts.isEmpty())Text("Ainda não há publicações. Sê o primeiro a partilhar!",color=Muted,fontSize=12.sp,modifier=Modifier.padding(vertical=12.dp))
+  posts.forEach{post->
+   val author=post.optJSONObject("author")
+   Surface(color=Panel,shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth().padding(bottom=10.dp)){
+    Column(Modifier.padding(12.dp)){
+     Text(author?.optString("display_name") ?: post.optString("display_name","Membro"),color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Bold)
+     Text("Publicação da comunidade · "+post.optString("created_at",""),color=Muted,fontSize=9.sp)
+     Text(post.optString("body"),color=Color.White,fontSize=13.sp,lineHeight=19.sp,modifier=Modifier.padding(top=10.dp))
+    }
+   }
+  }
+  Spacer(Modifier.height(20.dp))
  }
 }
 @Composable private fun StoriesStrip(){
