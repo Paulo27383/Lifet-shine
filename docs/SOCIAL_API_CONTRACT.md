@@ -92,3 +92,80 @@ Este documento define o comportamento esperado da publicação social e da desco
 ## Critérios de conclusão
 
 Uma fase só é considerada concluída depois de existir backend funcional, autorização testada, persistência, tratamento de erros, testes de integração e verificação de privacidade. A interface isolada não satisfaz estes critérios.
+
+
+## Fase 2 — Identidade, sessões e privacidade
+
+### Endpoints previstos
+
+| Método | Rota | Finalidade |
+|---|---|---|
+| POST | `/v1/auth/register` | Criar conta e iniciar verificação de email |
+| POST | `/v1/auth/login` | Autenticar e criar sessão |
+| POST | `/v1/auth/refresh` | Renovar sessão com token rotativo |
+| POST | `/v1/auth/logout` | Revogar a sessão atual |
+| POST | `/v1/auth/password/forgot` | Solicitar recuperação sem revelar se o email existe |
+| POST | `/v1/auth/password/reset` | Definir nova palavra-passe com token de uso único |
+| GET | `/v1/me` | Consultar a conta autenticada |
+| PATCH | `/v1/me/profile` | Atualizar perfil próprio |
+| PATCH | `/v1/me/privacy` | Atualizar descoberta e visibilidade |
+| DELETE | `/v1/me` | Solicitar eliminação da conta |
+
+### Regras de segurança
+
+- Guardar palavras-passe apenas com Argon2id ou algoritmo equivalente atual; nunca guardar texto simples.
+- Access tokens curtos e refresh tokens rotativos, revogáveis e armazenados de forma segura.
+- Respostas de login e recuperação não devem permitir enumerar contas.
+- Aplicar limites de tentativas, atrasos progressivos e proteção contra abuso.
+- Validar email, nome de utilizador e palavra-passe no servidor; normalizar identificadores antes de verificar unicidade.
+- A eliminação deve revogar sessões e definir um processo documentado para apagar ou anonimizar dados associados.
+- Nunca registar palavras-passe, tokens ou códigos de recuperação nos logs.
+
+## Fase 5 — Mensagens privadas
+
+### Endpoints previstos
+
+| Método | Rota | Finalidade |
+|---|---|---|
+| GET | `/v1/conversations` | Listar conversas do utilizador autenticado |
+| POST | `/v1/conversations` | Criar conversa ou obter conversa existente |
+| GET | `/v1/conversations/{conversationId}/messages` | Listar mensagens com cursor |
+| POST | `/v1/conversations/{conversationId}/messages` | Enviar mensagem |
+| PATCH | `/v1/messages/{messageId}` | Marcar mensagem como lida, quando permitido |
+| DELETE | `/v1/messages/{messageId}` | Apagar ou ocultar mensagem segundo a política definida |
+
+### Modelo lógico
+
+- `conversations`: id, type, created_at, updated_at.
+- `conversation_members`: conversation_id, user_id, joined_at, last_read_at, muted_at.
+- `messages`: id, conversation_id, sender_id, body, created_at, edited_at, deleted_at, delivery_state.
+- `message_attachments`: id, message_id, storage_key, mime_type, byte_size, moderation_state.
+
+### Regras
+
+- Só membros ativos da conversa podem ler ou enviar mensagens.
+- O servidor confirma a participação em cada operação; conhecer um ID não concede acesso.
+- Bloqueios, denúncias e limites de frequência aplicam-se também às mensagens.
+- Limitar tamanho e tipo de anexos; validar o conteúdo real no servidor.
+- Não afirmar que existe encriptação ponta a ponta até implementar e auditar um protocolo apropriado.
+- A ordenação e sincronização usam identificadores/cursor do servidor, não a hora declarada pelo dispositivo.
+
+## Notificações, moderação e auditoria
+
+- Notificações são derivadas de eventos autorizados no servidor e só podem ser consultadas pelo destinatário.
+- Eventos mínimos: pedido de amizade, pedido aceite, reação, comentário e nova mensagem.
+- Preferências de notificação devem ser respeitadas antes do envio.
+- Denúncias têm estados controlados no servidor, acesso restrito à equipa autorizada e trilho de auditoria.
+- Ações de moderação devem registar ator, motivo, alvo, data e resultado; não expor dados do denunciante.
+- Push notifications podem transportar apenas identificadores mínimos; o cliente consulta o conteúdo após autenticação.
+
+## Contratos de resposta e erros
+
+- Respostas de coleção incluem `items` e `next_cursor`; cursor ausente indica fim da coleção.
+- Erros usam formato estável: `code`, `message` e `request_id`; nunca incluem stack traces ou segredos.
+- Códigos esperados incluem `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR`, `RATE_LIMITED` e `CONFLICT`.
+- Operações de criação aceitam uma chave de idempotência para evitar duplicação em reenvios após falha de rede.
+
+## Estado de implementação
+
+Todas as rotas desta especificação continuam planeadas. Este contrato não representa um servidor implementado, autenticação ativa, mensagens entregues ou notificações enviadas.
