@@ -40,10 +40,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Ink = Color(0xFF10131C)
-private val Panel = Color(0xFF191E2A)
-private val Accent = Color(0xFF8B7CFF)
-private val Muted = Color(0xFF9AA3B5)
+private val Ink = Color(0xFF080808)
+private val Panel = Color(0xFF1B1B1B)
+private val Accent = Color(0xFFFF8A00)
+private val Muted = Color(0xFFCCCCCC)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,7 +90,7 @@ private fun LifeTShineApp() {
                         Text("CONECTA-TE AO QUE IMPORTA", fontSize = 9.sp, color = Muted, letterSpacing = 1.4.sp)
                     }
                     Spacer(modifier = Modifier.weight(1f))
-                    Box(modifier = Modifier.size(10.dp).background(Color(0xFF4BD6A0), CircleShape))
+                    Box(modifier = Modifier.size(10.dp).background(Color(0xFFFF8A00), CircleShape))
                 }
 
                 Text("Olá, bem-vindo.", fontSize = 27.sp, fontWeight = FontWeight.Bold)
