@@ -1,69 +1,69 @@
-# LifeT Shine — Initial Architecture
+# LifeT Shine — Arquitetura inicial
 
-## Repository strategy
+## Estado atual
 
-LifeT Shine uses a monorepo so the client, API, shared contracts, documentation, and deployment configuration can evolve together without mixing responsibilities.
+- Cliente móvel: Android nativo com Kotlin e Jetpack Compose.
+- Identificador Android: `com.lifetshine.app`.
+- SDK mínimo: 23; compile/target SDK: 35; JDK 17.
+- O cliente atual é um protótipo de interface. Ainda não existe API de produção ligada à aplicação.
+- Backend, base de dados, armazenamento de media e alojamento continuam por escolher; não assumir que qualquer serviço está operacional.
 
-- `apps/web`: browser-facing social network.
-- `apps/api`: authentication, business rules, and data access.
-- `packages/shared`: reusable schemas, types, and validation.
-- `infra`: deployment and environment configuration.
-- `docs`: product and engineering documentation.
-
-## High-level request flow
+## Estrutura de responsabilidades pretendida
 
 ```text
-User device
-    |
-    v
-Web client (apps/web)
-    |
-    | HTTPS / JSON
-    v
-Backend API (apps/api)
-    |
-    +---- Authentication and authorization
-    +---- Application services
-    +---- Data layer
-             +---- Relational database
-             +---- Object storage for media
+Aplicação Android
+      |
+      | HTTPS / JSON
+      v
+API de aplicação
+      |
+      +-- Identidade e sessões
+      +-- Perfis e privacidade
+      +-- Feed e publicações
+      +-- Relações e pesquisa
+      +-- Mensagens e notificações
+      +-- Moderação e auditoria
+      |
+      +-- Base de dados relacional
+      +-- Armazenamento privado de media
 ```
 
-The client must never connect directly to a production database or contain privileged secrets.
+A aplicação nunca deve ligar diretamente à base de dados de produção nem incluir credenciais privilegiadas.
 
-## Core domain areas
+## Módulos do domínio
 
-- Identity: users, credentials, sessions, account recovery.
-- Profiles: public information, avatar, privacy preferences.
-- Social graph: follows, blocks, relationship state.
-- Publishing: posts, media metadata, visibility.
-- Engagement: likes, comments, shares.
-- Messaging: conversations and message delivery.
-- Notifications: user-visible events and preferences.
-- Trust and safety: reports, moderation actions, audit history.
+- Identidade: utilizadores, credenciais, sessões e recuperação de conta.
+- Perfis: informação pública, avatar e preferências de privacidade.
+- Grafo social: amizades, pedidos, bloqueios e denúncias.
+- Publicações: texto, anexos, visibilidade e feed.
+- Interações: reações, comentários e partilhas.
+- Mensagens: conversas, membros, mensagens e anexos.
+- Notificações: eventos, preferências e entrega.
+- Confiança e segurança: denúncias, moderação e auditoria.
 
-## Security baseline
+## Baseline de segurança
 
-- Hash passwords with a modern password-hashing algorithm; never store plaintext passwords.
-- Enforce authorization on the server for every private or write operation.
-- Validate untrusted input on the server.
-- Use HTTPS in deployed environments.
-- Store secrets in environment variables or a secret manager, never in Git.
-- Apply rate limits to authentication, messaging, and abuse-prone endpoints.
-- Restrict media type and size; do not trust file extensions.
-- Provide account blocking, reporting, and moderation mechanisms.
-- Minimize personal data collection and define retention rules before launch.
+- Guardar palavras-passe com Argon2id ou algoritmo atual equivalente; nunca em texto simples.
+- Exigir autorização no servidor em todas as operações privadas ou de escrita.
+- Identificar o utilizador pelo token validado no servidor; nunca confiar num `user_id` enviado pelo cliente para determinar autoria.
+- Validar e limitar todos os dados recebidos no servidor.
+- Usar HTTPS em qualquer ambiente publicado.
+- Manter segredos em variáveis de ambiente ou gestor de segredos, nunca no Git.
+- Aplicar rate limits em autenticação, pesquisa, mensagens e ações propensas a abuso.
+- Validar MIME real, tamanho e conteúdo dos ficheiros; não confiar apenas na extensão.
+- Aplicar bloqueios e privacidade em feed, pesquisa, perfil e mensagens.
+- Registar ações administrativas e de moderação sem incluir palavras-passe, tokens ou dados secretos.
 
-## Data and privacy principles
+## Privacidade e dados
 
-- Private content must not be exposed through public endpoints.
-- Users need clear controls over profile and post visibility.
-- Avoid collecting sensitive information unless a feature requires it.
-- Define deletion, export, and retention behavior before public release.
-- Use synthetic data only in tests and label demonstrations clearly.
+- Conteúdo privado nunca pode ser devolvido por endpoints públicos.
+- O utilizador deve controlar visibilidade do perfil e das publicações.
+- Recolher apenas dados necessários e definir retenção antes do lançamento.
+- Definir exportação, eliminação e anonimização de dados.
+- Dados fictícios só podem ser usados em demonstrações/testes e devem estar identificados.
 
-## Delivery approach
+## Entrega e validação
 
-Implementation proceeds in verifiable milestones: foundation, identity, profiles, publishing, social interactions, messaging, moderation, and deployment. Each milestone must include tests and documentation.
+A implementação será feita em lotes: identidade, publicação, relações, mensagens, moderação e lançamento. Cada etapa requer persistência, autorização no servidor, tratamento de falhas e testes apropriados antes de ser considerada concluída.
 
-Technology choices for the frontend framework, backend framework, database, media storage, and hosting will be recorded here before production implementation begins.
+O workflow `.github/workflows/android.yml` está configurado para execução manual (`workflow_dispatch`), sem iniciar testes automaticamente a cada push. Não executar verificações de compilação a cada alteração; reservar os testes para checkpoints acordados e pré-lançamento.
