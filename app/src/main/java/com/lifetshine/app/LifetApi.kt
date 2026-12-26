@@ -52,8 +52,10 @@ class LifetApi(context: Context) {
                             try {
                                 val renewed = request("POST", "/auth/refresh", JSONObject().put("refresh_token", refresh), authenticated = false, allowRefresh = false)
                                 saveSession(renewed)
-                                return@withContext request(method, path, payload, authenticated = true, allowRefresh = false)
                             } catch (_: Exception) { clearSession() }
+                            if (!prefs.getString("access_token", null).isNullOrBlank()) {
+                                return@withContext request(method, path, payload, authenticated = true, allowRefresh = false)
+                            }
                         } else clearSession()
                     }
                     val detail = result.optJSONObject("error")?.optString("message").orEmpty()
