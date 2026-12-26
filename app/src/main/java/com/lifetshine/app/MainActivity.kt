@@ -255,6 +255,77 @@ class MainActivity:ComponentActivity(){
   }
  }
 }
+@Composable private fun MessagesScreen(api:LifetApi){
+ var conversations by remember{mutableStateOf(listOf<JSONObject>())}
+ var messages by remember{mutableStateOf(listOf<JSONObject>())}
+ var activeId by remember{mutableStateOf(api.activeConversationId())}
+ var draft by remember{mutableStateOf("")}
+ var notice by remember{mutableStateOf("")}
+ val scope= rememberCoroutineScope()
+ LaunchedEffect(api.isConfigured,api.isLoggedIn){
+  if(api.isConfigured&&api.isLoggedIn)try{
+   val items=api.conversations()
+   conversations=(0 until items.length()).mapNotNull{items.optJSONObject(it)}
+   if(activeId.isBlank()&&conversations.isNotEmpty()){activeId=conversations.first().optString("id");api.setActiveConversationId(activeId)}
+   if(activeId.isNotBlank()){val data=api.messages(activeId);messages=(0 until data.length()).mapNotNull{data.optJSONObject(it)}}
+  }catch(e:Exception){notice=e.message ?: "Não foi possível carregar mensagens."}
+ }
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)){
+  Text("Mensagens",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+  if(!api.isLoggedIn||!api.isConfigured)Text("Inicia sessão e liga o servidor para conversar.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=10.dp))
+  conversations.forEach{conversation->
+   Row(Modifier.fillMaxWidth().padding(top=6.dp).background(if(activeId==conversation.optString("id"))Color(0xFF3A260F) else Panel,RoundedCornerShape(10.dp)).clickable{
+    activeId=conversation.optString("id");api.setActiveConversationId(activeId)
+    scope.launch{try{val data=api.messages(activeId);messages=(0 until data.length()).mapNotNull{data.optJSONObject(it)}}catch(e:Exception){notice=e.message ?: "Falha ao abrir conversa."}}
+   }.padding(10.dp),verticalAlignment=Alignment.CenterVertically){
+    Column{
+     Text(conversation.optString("peer_name","Conversa"),color=Color.White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+     Text(conversation.optString("last_message","Sem mensagens"),color=Muted,fontSize=10.sp,maxLines=1)
+    }
+   }
+  }
+  if(activeId.isNotBlank()){
+   Text("Conversa",color=Accent,fontSize=13.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=14.dp))
+   messages.forEach{msg->
+    Surface(color=Panel,shape=RoundedCornerShape(10.dp),modifier=Modifier.fillMaxWidth().padding(top=6.dp)){
+     Column(Modifier.padding(10.dp)){
+      Text(msg.optString("display_name",msg.optString("sender_id")),color=Accent,fontSize=10.sp)
+      Text(msg.optString("body"),color=Color.White,fontSize=12.sp)
+     }
+    }
+   }
+   OutlinedTextField(value=draft,onValueChange={draft=it.take(4000)},modifier=Modifier.fillMaxWidth().padding(top=10.dp),placeholder={Text("Escreve uma mensagem")},minLines=2)
+   Button(onClick={scope.launch{try{api.sendMessage(activeId,draft.trim());draft="";val data=api.messages(activeId);messages=(0 until data.length()).mapNotNull{data.optJSONObject(it)};notice=""}catch(e:Exception){notice=e.message ?: "Falha ao enviar mensagem."}}},enabled=draft.isNotBlank(),modifier=Modifier.fillMaxWidth().padding(top=6.dp),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("Enviar mensagem",color=Color.Black)}
+  }else if(api.isLoggedIn)Text("Ainda não tens conversas. Encontra alguém em Amigos e escolhe Mensagem.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=12.dp))
+  if(notice.isNotBlank())Text(notice,color=Accent,fontSize=11.sp,modifier=Modifier.padding(top=8.dp))
+ }
+}
+
+@Composable private fun NotificationsScreen(api:LifetApi){
+ var items by remember{mutableStateOf(listOf<JSONObject>())}
+ var notice by remember{mutableStateOf("")}
+ val scope= rememberCoroutineScope()
+ LaunchedEffect(api.isConfigured,api.isLoggedIn){
+  if(api.isConfigured&&api.isLoggedIn)try{val data=api.notifications();items=(0 until data.length()).mapNotNull{data.optJSONObject(it)}}catch(e:Exception){notice=e.message ?: "Falha ao carregar notificações."}
+ }
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
+  Text("Notificações",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+  if(!api.isConfigured||!api.isLoggedIn)Text("Inicia sessão para receber notificações da comunidade.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=10.dp))
+  items.forEach{item->
+   Surface(color=Panel,shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth().padding(top=8.dp).clickable{
+    scope.launch{try{api.markNotificationRead(item.optString("id"));item.put("read_at","read")}catch(e:Exception){notice=e.message ?: "Não foi possível actualizar."}}
+   }){
+    Column(Modifier.padding(12.dp)){
+     Text(item.optString("type").replace('_',' ').replaceFirstChar{it.uppercase()},color=Color.White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+     Text(if(item.optString("read_at").isBlank())"Nova · Toca para marcar como lida" else "Lida",color=if(item.optString("read_at").isBlank())Accent else Muted,fontSize=10.sp,modifier=Modifier.padding(top=4.dp))
+    }
+   }
+  }
+  if(items.isEmpty()&&api.isLoggedIn)Text("Ainda não tens notificações.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=12.dp))
+  if(notice.isNotBlank())Text(notice,color=Accent,fontSize=11.sp,modifier=Modifier.padding(top=8.dp))
+ }
+}
+
 @Composable private fun SearchScreen(){
  var query by remember { mutableStateOf("") }
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
