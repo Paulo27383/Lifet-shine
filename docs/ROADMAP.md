@@ -20,12 +20,16 @@ This roadmap tracks planned work. A milestone is complete only when its implemen
 - [ ] Account deletion workflow.
 
 ## Milestone 3 — Social publishing
+- [x] Define initial API contract, data entities, and authorization rules (`docs/SOCIAL_API_CONTRACT.md`).
+- [ ] Connect composer to authenticated API and persistent storage.
 - [ ] Create, edit, and delete posts.
 - [ ] Upload and validate image attachments.
 - [ ] Feed with visibility enforcement.
 - [ ] Likes and comments.
 
 ## Milestone 4 — Social graph and discovery
+- [x] Define initial API contract for search, friend requests, blocks, reports, and notifications (`docs/SOCIAL_API_CONTRACT.md`).
+- [ ] Connect discovery and relationship screens to server-backed data.
 - [ ] Follow and unfollow.
 - [ ] Block and report users.
 - [ ] Search people and public posts.
@@ -41,6 +45,10 @@ This roadmap tracks planned work. A milestone is complete only when its implemen
 - [ ] Backups, monitoring, and recovery procedures.
 - [ ] Privacy policy and terms of service.
 - [ ] Production deployment and smoke tests.
+
+## Current implementation note
+
+The Android client has an in-session post composer and prepared Friends/Search screens. These are client-side prototypes only; they do not create server-visible accounts, posts, relationships, or notifications. Do not mark milestones complete until backend persistence and authorization are implemented and verified.
 
 ## Release rule
 
