@@ -36,7 +36,7 @@ private val navItems=listOf(
  NavItem("Vídeos",Icons.Default.OndemandVideo), NavItem("Marketplace",Icons.Default.Storefront),
  NavItem("Grupos",Icons.Default.Groups), NavItem("Memórias",Icons.Default.History),
  NavItem("Eventos",Icons.Default.Event), NavItem("Páginas",Icons.Default.Flag),
- NavItem("Feeds",Icons.Default.DynamicFeed), NavItem("Menu",Icons.Default.Menu)
+ NavItem("Feeds",Icons.Default.DynamicFeed), NavItem("Perfil",Icons.Default.AccountCircle), NavItem("Conta",Icons.Default.Lock), NavItem("Menu",Icons.Default.Menu)
 )
 
 class MainActivity:ComponentActivity(){
@@ -52,14 +52,14 @@ class MainActivity:ComponentActivity(){
    NavigationRail(selected){selected=it}
    Column(Modifier.weight(1f).fillMaxHeight()){
     TopHeader()
-    if(selected==0) HomeFeed() else SectionScreen(navItems[selected])
+    when (navItems[selected].label) { "Início" -> HomeFeed(); "Perfil" -> ProfileScreen(); "Conta" -> AccountScreen(); else -> SectionScreen(navItems[selected]) }
    }
   }
  }
 }
 
 @Composable private fun NavigationRail(selected:Int,onSelect:(Int)->Unit){
- Column(Modifier.width(76.dp).fillMaxHeight().background(Panel).verticalScroll(rememberScrollState()).padding(vertical=10.dp,horizontal=5.dp),horizontalAlignment=Alignment.CenterHorizontally){
+ Column(Modifier.width(if (selected >= 0) 76.dp else 76.dp).fillMaxHeight().background(Panel).verticalScroll(rememberScrollState()).padding(vertical=10.dp,horizontal=5.dp),horizontalAlignment=Alignment.CenterHorizontally){
   Box(Modifier.size(42.dp).background(Accent,RoundedCornerShape(13.dp)),contentAlignment=Alignment.Center){Text("L",fontSize=25.sp,fontWeight=FontWeight.Black,color=Color.White)}
   Text("LIFET",fontSize=9.sp,fontWeight=FontWeight.Bold,color=Color.White,modifier=Modifier.padding(top=4.dp,bottom=14.dp))
   navItems.forEachIndexed{index,item->
@@ -151,6 +151,65 @@ class MainActivity:ComponentActivity(){
   }
  }
 }
+
+@Composable private fun ProfileScreen(){
+ var displayName by remember { mutableStateOf("") }
+ var username by remember { mutableStateOf("") }
+ var bio by remember { mutableStateOf("") }
+ var saved by remember { mutableStateOf(false) }
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
+  Text("O teu perfil",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+  Text("Define como queres apresentar-te na LIFET SHINE.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=6.dp,bottom=16.dp))
+  Surface(color=Panel,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
+   Column(Modifier.padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally){
+    Box(Modifier.size(76.dp).background(Accent,CircleShape),contentAlignment=Alignment.Center){Icon(Icons.Default.Person,null,tint=Color.White,modifier=Modifier.size(40.dp))}
+    Text("Fotografia de perfil",color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=7.dp))
+    Spacer(Modifier.height(16.dp))
+    OutlinedTextField(value=displayName,onValueChange={displayName=it;saved=false},label={Text("Nome de apresentação")},singleLine=true,modifier=Modifier.fillMaxWidth())
+    Spacer(Modifier.height(9.dp))
+    OutlinedTextField(value=username,onValueChange={username=it;saved=false},label={Text("Nome de utilizador")},singleLine=true,modifier=Modifier.fillMaxWidth())
+    Spacer(Modifier.height(9.dp))
+    OutlinedTextField(value=bio,onValueChange={bio=it;saved=false},label={Text("Biografia")},modifier=Modifier.fillMaxWidth(),minLines=3)
+    Spacer(Modifier.height(12.dp))
+    Button(onClick={saved=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Accent)){Text("Guardar rascunho do perfil",color=Color.Black)}
+    if(saved) Text("Rascunho guardado apenas nesta sessão.",color=Accent,fontSize=11.sp,modifier=Modifier.padding(top=8.dp))
+   }
+  }
+  Text("A publicação do perfil e as definições de privacidade serão ativadas quando a conta estiver ligada ao servidor.",color=Muted,fontSize=11.sp,lineHeight=16.sp,modifier=Modifier.padding(top=12.dp))
+ }
+}
+
+@Composable private fun AccountScreen(){
+ var createMode by remember { mutableStateOf(false) }
+ var email by remember { mutableStateOf("") }
+ var password by remember { mutableStateOf("") }
+ var name by remember { mutableStateOf("") }
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
+  Text("A tua conta",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+  Text("Acede à tua conta ou prepara o teu registo.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=6.dp,bottom=16.dp))
+  Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).padding(4.dp)){
+   listOf(false,true).forEach { mode ->
+    Box(Modifier.weight(1f).background(if(createMode==mode)Accent else Color.Transparent,RoundedCornerShape(9.dp)).clickable{createMode=mode}.padding(vertical=11.dp),contentAlignment=Alignment.Center){
+     Text(if(mode)"Criar conta" else "Entrar",color=if(createMode==mode)Color.Black else Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+    }
+   }
+  }
+  Spacer(Modifier.height(14.dp))
+  Surface(color=Panel,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
+   Column(Modifier.padding(16.dp)){
+    if(createMode) OutlinedTextField(value=name,onValueChange={name=it},label={Text("Nome completo")},singleLine=true,modifier=Modifier.fillMaxWidth())
+    if(createMode) Spacer(Modifier.height(9.dp))
+    OutlinedTextField(value=email,onValueChange={email=it},label={Text("Email")},singleLine=true,modifier=Modifier.fillMaxWidth())
+    Spacer(Modifier.height(9.dp))
+    OutlinedTextField(value=password,onValueChange={password=it},label={Text("Palavra-passe")},singleLine=true,modifier=Modifier.fillMaxWidth())
+    Spacer(Modifier.height(14.dp))
+    Button(onClick={},enabled=false,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(disabledContainerColor=Accent.copy(alpha=.35f))){Text(if(createMode)"Registo ainda não ligado" else "Início de sessão ainda não ligado",color=Color.White)}
+    Text("Este formulário é apenas a interface. Nenhuma conta ou palavra-passe é enviada ou guardada. A autenticação será ativada após integrar um backend seguro.",color=Muted,fontSize=11.sp,lineHeight=16.sp,modifier=Modifier.padding(top=12.dp))
+   }
+  }
+ }
+}
+
 @Composable private fun SectionScreen(item:NavItem){
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)){
   Text(item.label,color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
