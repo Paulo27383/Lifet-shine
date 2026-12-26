@@ -6,7 +6,7 @@ Rede social mobile-first. O cliente Android é desenvolvido em Kotlin + Jetpack 
 
 - Cliente Android com navegação vertical, feed, compositor, conta, perfil e pesquisa de membros.
 - API inicial implementada no repositório: registo/login, sessões com renovação, perfis, publicações, feed público, pesquisa de utilizadores, pedidos de amizade, mensagens, notificações e denúncias.
-- Cliente Android ligado à API para conta, feed/publicação, pesquisa de membros e edição de perfil.
+- Cliente Android ligado à API para conta, feed/publicação, pesquisa de membros, edição de perfil, mensagens privadas e notificações.
 - **O backend ainda precisa de ser publicado na conta Cloudflare e configurado no Android.** Não está disponível publicamente enquanto essa configuração não for feita.
 - Funcionalidades ainda não completas incluem upload de imagens, comentários, bloqueios, push notifications e pesquisa global.
 
