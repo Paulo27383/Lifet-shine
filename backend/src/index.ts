@@ -39,9 +39,9 @@ async function verify(token:string,secret:string){
 async function bodyOf(req:Request){try{return await req.json() as Record<string,unknown>;}catch{return null;}}
 function cleanUser(row:any):User{return {id:row.id,email:row.email,username:row.username,display_name:row.display_name,bio:row.bio||""};}
 function validEmail(v:string){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)&&v.length<=254;}
-async function rateLimit(env:Env,req:Request,scope:string,limit:number,windowSeconds:number){
+async function rateLimit(env:Env,req:Request,scope:string,limit:number,windowSeconds:number,subject?:string){
  const ip=req.headers.get("CF-Connecting-IP")||"unknown";
- const bucket=scope+":"+await sha256(ip);
+ const bucket=scope+":"+(subject||await sha256(ip));
  const cutoff=Math.floor(Date.now()/1000)-windowSeconds;
  await env.DB.prepare("DELETE FROM rate_limits WHERE occurred_at < ?").bind(cutoff-60).run();
  const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM rate_limits WHERE bucket=? AND occurred_at>?").bind(bucket,cutoff).first<{n:number}>();
@@ -128,7 +128,7 @@ async function route(req:Request,env:Env):Promise<Response>{
   const items=rows.results||[];return json({items,next_cursor:items.length===limit?items[items.length-1].created_at:null});
  }
  if(path==="/v1/posts"&&method==="POST"){
-  if(!await rateLimit(env,req,"post",20,3600))return error("RATE_LIMITED","Limite de publicações atingido.",429);
+  if(!await rateLimit(env,req,"post",20,3600,auth.user.id))return error("RATE_LIMITED","Limite de publicações atingido.",429);
   const b=await bodyOf(req);const body=String(b?.body||"").trim(),visibility=String(b?.visibility||"public");
   if(!body||body.length>2000||!["public","friends","private"].includes(visibility))return error("VALIDATION_ERROR","Texto obrigatório (máximo 2.000 caracteres) e visibilidade válida.");
   if(visibility==="friends")return error("FEATURE_UNAVAILABLE","Publicações para amigos serão ativadas com o módulo de amizades.",409);
@@ -154,7 +154,7 @@ async function route(req:Request,env:Env):Promise<Response>{
   return json({items:rows.results||[]});
  }
  if(path==="/v1/friend-requests"&&method==="POST"){
-  if(!await rateLimit(env,req,"friend-request",30,86400))return error("RATE_LIMITED","Limite de pedidos de amizade atingido.",429);
+  if(!await rateLimit(env,req,"friend-request",30,86400,auth.user.id))return error("RATE_LIMITED","Limite de pedidos de amizade atingido.",429);
   const b=await bodyOf(req),target=String(b?.user_id||"");
   if(!target||target===auth.user.id)return error("VALIDATION_ERROR","Utilizador de destino inválido.");
   const blocked=await env.DB.prepare("SELECT 1 FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(auth.user.id,target,target,auth.user.id).first();
@@ -231,7 +231,7 @@ async function route(req:Request,env:Env):Promise<Response>{
   return json({items:rows.results||[]});
  }
  if(postComments&&method==="POST"){
-  if(!await rateLimit(env,req,"comment",60,3600))return error("RATE_LIMITED","Limite de comentários atingido.",429);
+  if(!await rateLimit(env,req,"comment",60,3600,auth.user.id))return error("RATE_LIMITED","Limite de comentários atingido.",429);
   const post=await env.DB.prepare("SELECT author_id FROM posts WHERE id=? AND deleted_at IS NULL AND visibility='public'").bind(postComments[1]).first<any>();
   if(!post)return error("NOT_FOUND","Publicação não encontrada.",404);
   const b=await bodyOf(req),body=String(b?.body||"").trim();
@@ -256,7 +256,7 @@ async function route(req:Request,env:Env):Promise<Response>{
   return json({items:rows.results||[]});
  }
  if(messages&&method==="POST"){
-  if(!await rateLimit(env,req,"message",120,3600))return error("RATE_LIMITED","Limite de mensagens atingido.",429);
+  if(!await rateLimit(env,req,"message",120,3600,auth.user.id))return error("RATE_LIMITED","Limite de mensagens atingido.",429);
   const member=await env.DB.prepare("SELECT 1 FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(messages[1],auth.user.id).first();if(!member)return error("FORBIDDEN","Acesso à conversa negado.",403);
   const peer=await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>? LIMIT 1").bind(messages[1],auth.user.id).first<any>();
   if(peer){const blocked=await env.DB.prepare("SELECT 1 FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(auth.user.id,peer.user_id,peer.user_id,auth.user.id).first();if(blocked)return error("FORBIDDEN","Esta conversa está indisponível.",403);}
