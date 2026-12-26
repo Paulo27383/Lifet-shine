@@ -18,21 +18,24 @@ Este roteiro distingue interface preparada de funcionalidades realmente operacio
 ## Etapa 2 — Identidade e perfis
 - [x] Interface inicial de conta e perfil.
 - [x] Contrato de API para registo, login, sessões e privacidade.
-- [ ] Backend de autenticação e sessões seguras.
+- [x] Primeira implementação da API de autenticação e sessões (ainda por publicar e validar).
+- [ ] Backend de autenticação e sessões validado em ambiente remoto.
 - [ ] Persistência de perfis e definições de privacidade.
 - [ ] Recuperação e eliminação de conta.
 
 ## Etapa 3 — Publicações
 - [x] Compositor local e inserção temporária no feed durante a sessão.
 - [x] Contrato de API para publicações, feed, media, reações e comentários.
-- [ ] Persistência no servidor e feed paginado.
+- [x] Primeira implementação de persistência de publicações e feed público na API.
+- [ ] Feed paginado e visibilidade completa validados.
 - [ ] Upload seguro de imagens.
 - [ ] Reações e comentários reais.
 
 ## Etapa 4 — Amigos e descoberta
 - [x] Interfaces iniciais de Amigos e Pesquisa.
 - [x] Contrato de API para pesquisa, pedidos, bloqueios, denúncias e notificações.
-- [ ] Pesquisa ligada a perfis reais e regras de privacidade.
+- [x] Primeira pesquisa de perfis ligada à API.
+- [ ] Pesquisa e privacidade completas validadas.
 - [ ] Pedidos de amizade persistentes.
 - [ ] Bloqueios, denúncias e notificações funcionais.
 
@@ -52,7 +55,7 @@ Este roteiro distingue interface preparada de funcionalidades realmente operacio
 
 ## Estado real
 
-O cliente Android tem uma estrutura visual, compositor de publicações apenas local ecrã/sessão, e ecrãs preparados para Amigos, Pesquisa, Perfil e Conta. Estes ecrãs não comunicam com um backend. Ainda não existem contas reais, sincronização entre dispositivos, publicações públicas, amizades, mensagens ou notificações reais.
+O repositório contém agora uma primeira API Cloudflare Workers + D1 e o cliente Android já tem pontos de ligação para registo/login, feed, publicação, pesquisa de membros e edição de perfil. O servidor ainda não foi publicado: é necessário criar a base D1, definir o segredo JWT e executar o workflow manual. Até esse deploy e aos testes de aceitação, não considerar o serviço disponível para utilizadores.
 
 O ficheiro `docs/SOCIAL_API_CONTRACT.md` especifica contratos planeados; não significa que as rotas estejam implementadas.
 
