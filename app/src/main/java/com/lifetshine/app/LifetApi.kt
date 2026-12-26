@@ -101,6 +101,20 @@ class LifetApi(context: Context) {
         request("GET", "/users/search?q=" + java.net.URLEncoder.encode(query, "UTF-8")).optJSONArray("items") ?: JSONArray()
     suspend fun sendFriendRequest(userId: String): JSONObject =
         request("POST", "/friend-requests", JSONObject().put("user_id", userId))
+    fun setActiveConversationId(id: String) { prefs.edit().putString("active_conversation_id", id).apply() }
+    fun activeConversationId(): String = prefs.getString("active_conversation_id", "") ?: ""
+    suspend fun conversations(): JSONArray = request("GET", "/conversations").optJSONArray("items") ?: JSONArray()
+    suspend fun startConversation(userId: String): String =
+        request("POST", "/conversations", JSONObject().put("user_id", userId)).optString("conversation_id")
+    suspend fun messages(conversationId: String): JSONArray =
+        request("GET", "/conversations/" + conversationId + "/messages").optJSONArray("items") ?: JSONArray()
+    suspend fun sendMessage(conversationId: String, body: String): JSONObject =
+        request("POST", "/conversations/" + conversationId + "/messages", JSONObject().put("body", body))
+    suspend fun notifications(): JSONArray = request("GET", "/notifications").optJSONArray("items") ?: JSONArray()
+    suspend fun markNotificationRead(id: String) {
+        request("PATCH", "/notifications/" + id + "/read", JSONObject())
+    }
+
     suspend fun logout() {
         try { request("POST", "/auth/logout", JSONObject()) } finally { clearSession() }
     }
