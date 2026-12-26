@@ -20,7 +20,7 @@ jobs:
       - name: Instalar dependências
         working-directory: backend
         run: npm install
-      - name: Configurar segredo JWT
+      - name: Validar segredos e identificador D1
         working-directory: backend
         env:
           JWT_SECRET: ${{ secrets.LIFET_JWT_SECRET }}
@@ -30,14 +30,27 @@ jobs:
           test -n "$JWT_SECRET"
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
-          printf '%s' "$JWT_SECRET" | npx wrangler secret put JWT_SECRET
+          ! grep -q "REPLACE_WITH_D1_DATABASE_ID" wrangler.toml
       - name: Aplicar migrações D1
         working-directory: backend
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler d1 migrations apply lifet-shine-db --remote
-      - name: Publicar Worker
+      - name: Criar primeira versão do Worker
+        working-directory: backend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+      - name: Guardar segredo JWT no Worker
+        working-directory: backend
+        env:
+          JWT_SECRET: ${{ secrets.LIFET_JWT_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: printf '%s' "$JWT_SECRET" | npx wrangler secret put JWT_SECRET
+      - name: Publicar versão protegida
         working-directory: backend
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
