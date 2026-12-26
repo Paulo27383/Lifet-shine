@@ -48,8 +48,10 @@ class MainActivity:ComponentActivity(){
 @Composable private fun LifeTShineApp(){
  var selected by remember { mutableIntStateOf(0) }
  Surface(Modifier.fillMaxSize(),color=Ink){
+  BoxWithConstraints(Modifier.fillMaxSize()){
+  val railWidth = if (maxWidth < 400.dp) 64.dp else 88.dp
   Row(Modifier.fillMaxSize()){
-   NavigationRail(selected){selected=it}
+   NavigationRail(selected,railWidth){selected=it}
    Column(Modifier.weight(1f).fillMaxHeight()){
     TopHeader()
     when (navItems[selected].label) { "Início" -> HomeFeed(); "Perfil" -> ProfileScreen(); "Conta" -> AccountScreen(); else -> SectionScreen(navItems[selected]) }
@@ -58,8 +60,8 @@ class MainActivity:ComponentActivity(){
  }
 }
 
-@Composable private fun NavigationRail(selected:Int,onSelect:(Int)->Unit){
- Column(Modifier.width(if (selected >= 0) 76.dp else 76.dp).fillMaxHeight().background(Panel).verticalScroll(rememberScrollState()).padding(vertical=10.dp,horizontal=5.dp),horizontalAlignment=Alignment.CenterHorizontally){
+@Composable private fun NavigationRail(selected:Int,railWidth: androidx.compose.ui.unit.Dp,onSelect:(Int)->Unit){
+ Column(Modifier.width(railWidth).fillMaxHeight().background(Panel).verticalScroll(rememberScrollState()).padding(vertical=10.dp,horizontal=5.dp),horizontalAlignment=Alignment.CenterHorizontally){
   Box(Modifier.size(42.dp).background(Accent,RoundedCornerShape(13.dp)),contentAlignment=Alignment.Center){Text("L",fontSize=25.sp,fontWeight=FontWeight.Black,color=Color.White)}
   Text("LIFET",fontSize=9.sp,fontWeight=FontWeight.Bold,color=Color.White,modifier=Modifier.padding(top=4.dp,bottom=14.dp))
   navItems.forEachIndexed{index,item->
