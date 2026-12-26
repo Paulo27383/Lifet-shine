@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val lifetApiBaseUrl = providers.gradleProperty("LIFET_API_BASE_URL").orElse("").get()
+
 android {
     namespace = "com.lifetshine.app"
     compileSdk = 35
@@ -14,8 +16,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
-        val apiBaseUrl = providers.gradleProperty("LIFET_API_BASE_URL").orElse("").get()
-        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "API_BASE_URL", "\"$lifetApiBaseUrl\"")
     }
 
     buildFeatures {
